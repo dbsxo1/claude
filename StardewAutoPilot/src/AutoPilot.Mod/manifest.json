@@ -1,0 +1,10 @@
+{
+  "Name": "AutoPilot",
+  "Author": "dbsxo1",
+  "Version": "0.1.0",
+  "Description": "Press O to let the farmer fish, buy ore, smelt and upgrade tools on their own until the goal is reached.",
+  "UniqueID": "dbsxo1.AutoPilot",
+  "EntryDll": "AutoPilot.dll",
+  "MinimumApiVersion": "4.0.0",
+  "UpdateKeys": []
+}

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    SMAPI mod. Building needs the game + SMAPI installed (ModBuildConfig finds them,
+    or set <GamePath> below). It cannot be built in an environment without the game.
+  -->
+  <PropertyGroup>
+    <AssemblyName>AutoPilot</AssemblyName>
+    <RootNamespace>AutoPilot.Mod</RootNamespace>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableHarmony>false</EnableHarmony>
+    <!-- <GamePath>C:\Program Files (x86)\Steam\steamapps\common\Stardew Valley</GamePath> -->
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Pathoschild.Stardew.ModBuildConfig" Version="4.*" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AutoPilot.Core\AutoPilot.Core.csproj" />
+  </ItemGroup>
+</Project>
