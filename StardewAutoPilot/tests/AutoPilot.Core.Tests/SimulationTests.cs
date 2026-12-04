@@ -43,14 +43,21 @@ public class SimulationTests
     }
 
     [Theory]
-    [InlineData(3000)]
-    [InlineData(4000)]
-    public void Reaches_goal_by_mid_summer_with_fishing_only(int fishingPerDay)
+    // fullDayIncome = what a whole day of nothing but fishing (06:00 to 02:00, 20 h) earns.
+    // travel = minutes one errand (shop visit, trip home) costs.
+    [InlineData(4000, 30, 2200, 2330)]
+    [InlineData(4000, 60, 2200, 2330)]
+    [InlineData(4000, 30, 2400, 2500)]
+    [InlineData(4000, 60, 2400, 2500)]
+    [InlineData(3000, 30, 2400, 2500)]
+    [InlineData(3000, 60, 2400, 2500)]
+    public void Reaches_goal_by_mid_summer_with_fishing_only(int fullDayIncome, int travel, int stopFishing, int bedTime)
     {
-        var cfg = new PlannerConfig();
+        var cfg = new PlannerConfig { StopFishingTime = stopFishing, BedTime = bedTime };
         var planner = new Planner(cfg);
         var w = new World();
-        int incomePerHour = fishingPerDay / 14; // ~14 h of fishing a day
+        int incomePerHour = fullDayIncome / 20; // the full-day figure covers 20 h of fishing
+        int fishedMinutes = 0;
         int? doneOn = null;
 
         for (int guard = 0; guard < 20_000 && w.Absolute <= 56; guard++)
@@ -67,10 +74,11 @@ public class SimulationTests
                     break;
 
                 case StepKind.Fish:
+                    if (w.Area == Area.Home) w.Pass(travel); // walk from the farm to the water
                     w.Area = Area.Elsewhere;
                     while (w.Time < step.Until && w.Stamina >= cfg.MinStaminaToFish && w.Backpack - w.UsedSlots >= cfg.MinFreeSlots)
                     {
-                        w.Pass(60); w.FishValue += incomePerHour; w.Stamina -= 16;
+                        w.Pass(60); fishedMinutes += 60; w.FishValue += incomePerHour; w.Stamina -= 13;
                         if (w.FishValue / 300 > w.UsedSlots - 4) w.UsedSlots++; // roughly one new stack per 300g
                     }
                     break;
@@ -78,34 +86,34 @@ public class SimulationTests
                 case StepKind.SellFish:
                     if (step.UseShippingBin) { w.Shipped += w.FishValue; w.Area = Area.Home; }
                     else w.Money += w.FishValue;
-                    w.FishValue = 0; w.UsedSlots = 4; w.Pass(30);
+                    w.FishValue = 0; w.UsedSlots = 4; w.Pass(travel);
                     break;
 
                 case StepKind.BuyFromClint:
                     w.Money -= step.Count * step.Item switch { Material.CopperOre => cfg.CopperOrePrice, Material.IronOre => cfg.IronOrePrice, _ => cfg.CoalPrice };
                     w.Add(step.Item!.Value, step.Count);
                     if (step.Item == Material.CopperOre) w.GotCopperOre = true;
-                    w.Area = Area.Elsewhere; w.Pass(30);
+                    w.Area = Area.Elsewhere; w.Pass(travel);
                     break;
 
                 case StepKind.BuyStone:
-                    w.Money -= step.Count * cfg.StonePrice; w.Add(Material.Stone, step.Count); w.Area = Area.Elsewhere; w.Pass(30);
+                    w.Money -= step.Count * cfg.StonePrice; w.Add(Material.Stone, step.Count); w.Area = Area.Elsewhere; w.Pass(travel);
                     break;
 
                 case StepKind.UpgradeTool:
                 {
                     var t = step.Tool!.Value; int lvl = w.Tools[t] + 1;
                     w.Money -= cfg.UpgradeFee[lvl]; w.Add(Planner.BarForLevel(lvl), -5);
-                    w.Tools[t] = lvl; w.AtClint = t; w.DaysLeft = 2; w.Area = Area.Elsewhere; w.Pass(30);
+                    w.Tools[t] = lvl; w.AtClint = t; w.DaysLeft = 2; w.Area = Area.Elsewhere; w.Pass(travel);
                     break;
                 }
 
                 case StepKind.PickUpTool:
-                    w.AtClint = null; w.Area = Area.Elsewhere; w.Pass(20);
+                    w.AtClint = null; w.Area = Area.Elsewhere; w.Pass(travel);
                     break;
 
                 case StepKind.BuyBackpack:
-                    w.Money -= w.Backpack < 24 ? cfg.LargePackPrice : cfg.DeluxePackPrice; w.Backpack += 12; w.Pass(30);
+                    w.Money -= w.Backpack < 24 ? cfg.LargePackPrice : cfg.DeluxePackPrice; w.Backpack += 12; w.Pass(travel);
                     break;
 
                 case StepKind.PlaceFurnace:
@@ -127,7 +135,7 @@ public class SimulationTests
                     break;
 
                 case StepKind.Sleep:
-                    if (w.Area != Area.Home) { w.Area = Area.Home; w.Pass(30); break; } // walk home, then re-plan (furnaces)
+                    if (w.Area != Area.Home) { w.Area = Area.Home; w.Pass(travel); break; } // walk home, then re-plan (furnaces)
                     w.Shipped += w.FishValue; w.FishValue = 0; w.UsedSlots = 4;
                     w.Money += w.Shipped; w.Shipped = 0;
                     if (w.AtClint != null && w.DaysLeft > 0) w.DaysLeft--;
@@ -143,7 +151,9 @@ public class SimulationTests
             }
         }
 
+        int days = doneOn ?? w.Absolute;
         _out.WriteLine(doneOn is { } d ? $"완료: {(d <= 28 ? $"봄 {d}일" : $"여름 {d - 28}일")}" : "미완료");
+        _out.WriteLine($"하루 평균 낚시 {fishedMinutes / 60.0 / days:0.0}시간 (최대 20시간)");
         Assert.NotNull(doneOn);
         Assert.True(doneOn <= 28 + 14, $"finished on day {doneOn}, later than Summer 14");
     }

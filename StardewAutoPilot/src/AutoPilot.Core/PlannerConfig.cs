@@ -55,8 +55,8 @@ public sealed class PlannerConfig
     public int FurnaceStone { get; set; } = 25;
 
     // ---- daily routine ----
-    public int BedTime { get; set; } = 2330;           // head home at this time
-    public int StopFishingTime { get; set; } = 2200;
+    public int BedTime { get; set; } = 2500;           // head home at this time (1:00am; passing out is at 2:00am)
+    public int StopFishingTime { get; set; } = 2400;
     public int FishingChunkMinutes { get; set; } = 120;
     public float MinStaminaToFish { get; set; } = 15;
     public int MinFreeSlots { get; set; } = 1;
