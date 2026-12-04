@@ -125,4 +125,33 @@ public class PlannerTests
         Assert.Equal(StepKind.Fish, step.Kind);
         Assert.Equal(900, step.Until);
     }
+
+    [Fact]
+    public void Buys_fiberglass_rod_before_ore_once_fishing_level_allows()
+    {
+        var s = new GameSnapshot { Money = 2500, TimeOfDay = 1000, Day = 2, FishingLevel = 2, RodLevel = 0, HasFurnaceRecipe = true };
+        Assert.Equal(StepKind.BuyRod, P.Decide(s, Area.Elsewhere).Kind);
+
+        var tooLow = new GameSnapshot { Money = 2500, TimeOfDay = 1000, Day = 2, FishingLevel = 1, RodLevel = 0 };
+        Assert.NotEqual(StepKind.BuyRod, P.Decide(tooLow, Area.Elsewhere).Kind);
+    }
+
+    [Fact]
+    public void Ore_spending_keeps_money_for_the_rod()
+    {
+        // Willy closed, Clint open: must not spend the rod money on ore.
+        _cfg.Willy.ClosedWeekdays.Add(2);
+        var s = new GameSnapshot { Money = 1900, TimeOfDay = 1000, Day = 2, FishingLevel = 2, RodLevel = 0, HasFurnaceRecipe = true };
+        var step = P.Decide(s, Area.Elsewhere);
+        Assert.False(step.Kind == StepKind.BuyFromClint && step.Count * 75 > 100, $"spent rod money: {step}");
+    }
+
+    [Fact]
+    public void Restocks_bait_with_fiberglass_rod()
+    {
+        var s = new GameSnapshot { Money = 3000, TimeOfDay = 1000, Day = 2, FishingLevel = 3, RodLevel = 2, Bait = 5 };
+        var step = P.Decide(s, Area.Elsewhere);
+        Assert.Equal(StepKind.BuyBait, step.Kind);
+        Assert.Equal(145, step.Count);
+    }
 }

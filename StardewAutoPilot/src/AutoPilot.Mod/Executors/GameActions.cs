@@ -25,6 +25,42 @@ public static class GameActions
         return null;
     }
 
+    public static string? BuyFiberglassRod(PlannerConfig cfg)
+    {
+        if (P.Money < cfg.FiberglassRodPrice) return "돈 부족";
+        string? id = GameIds.FiberglassRod.FirstOrDefault(ItemRegistry.Exists);
+        if (id == null) return "섬유유리 낚싯대 아이템 ID를 찾지 못함 (GameIds.FiberglassRod 확인 필요)";
+        var rod = ItemRegistry.Create(id);
+        if (!P.couldInventoryAcceptThisItem(rod)) return "가방에 자리가 없음";
+        P.Money -= cfg.FiberglassRodPrice;
+        P.addItemToInventoryBool(rod);
+        return null;
+    }
+
+    public static string? BuyBait(int count, PlannerConfig cfg)
+    {
+        int cost = count * cfg.BaitPrice;
+        if (P.Money < cost) return "돈 부족";
+        var bait = ItemRegistry.Create(GameIds.Bait, count);
+        if (!P.couldInventoryAcceptThisItem(bait)) return "가방에 자리가 없음";
+        P.Money -= cost;
+        P.addItemToInventoryBool(bait);
+        return null;
+    }
+
+    /// <summary>Put bait from the inventory onto the rod if it has room. (Tool.attach behaviour unverified.)</summary>
+    public static void AttachBait(StardewValley.Tools.FishingRod rod)
+    {
+        if (rod.attachments.Count == 0) return; // bamboo pole: no bait slot
+        var current = rod.attachments[0];
+        if (current != null && current.Stack >= current.maximumStackSize()) return;
+        if (P.Items.FirstOrDefault(i => i?.QualifiedItemId == GameIds.Bait) is not SObject bait) return;
+
+        P.removeItemFromInventory(bait);
+        var leftover = rod.attach(bait);
+        if (leftover != null) P.addItemToInventoryBool(leftover);
+    }
+
     public static string? UpgradeTool(ToolKind kind, PlannerConfig cfg)
     {
         if (P.toolBeingUpgraded.Value != null) return "이미 클린트에게 맡긴 도구가 있음";

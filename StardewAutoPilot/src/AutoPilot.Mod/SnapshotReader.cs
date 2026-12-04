@@ -51,6 +51,9 @@ public static class SnapshotReader
             Materials = mats,
             FishValue = fishValue,
             HasFurnaceRecipe = p.craftingRecipes.ContainsKey("Furnace"),
+            FishingLevel = p.FishingLevel,
+            RodLevel = BestRod()?.UpgradeLevel ?? 0,
+            Bait = p.Items.CountId(GameIds.Bait) + (BestRod()?.attachments.FirstOrDefault()?.Stack ?? 0),
             Furnaces = Furnaces().Select(f => new FurnaceState(
                 IsEmpty: f.heldObject.Value == null,
                 IsReady: f.heldObject.Value != null && f.readyForHarvest.Value,
@@ -67,6 +70,10 @@ public static class SnapshotReader
             .Where(o => o.QualifiedItemId == GameIds.Furnace)
             .OrderBy(o => o.TileLocation.X).ThenBy(o => o.TileLocation.Y)
             .ToList();
+
+    /// <summary>The best fishing rod in the inventory.</summary>
+    public static FishingRod? BestRod() =>
+        Game1.player.Items.OfType<FishingRod>().OrderByDescending(r => r.UpgradeLevel).FirstOrDefault();
 
     public static Tool? FindTool(ToolKind kind) => Game1.player.Items.OfType<Tool>().FirstOrDefault(t => KindOf(t) == kind);
 

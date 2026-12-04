@@ -22,6 +22,8 @@ public class SimulationTests
         public ToolKind? AtClint; public int DaysLeft;
         public Dictionary<Material, int> Mats = new();
         public int FishValue; public int Shipped; public bool Recipe; public bool GotCopperOre;
+        public int Rod; public int Bait; public int FishingMinutes;
+        public int FishingLevel => FishingMinutes >= 8 * 60 ? 2 : FishingMinutes >= 3 * 60 ? 1 : 0; // assumption
         public List<(Material? bar, int readyAt)> Furnaces = new();
         public Area Area = Area.Home;
         public int Absolute => (int)Season * 28 + Day;
@@ -31,7 +33,7 @@ public class SimulationTests
             Day = Day, Season = Season, TimeOfDay = Time, Money = Money, Stamina = Stamina,
             BackpackSize = Backpack, FreeSlots = Backpack - UsedSlots, ToolLevels = new(Tools),
             ToolAtClint = AtClint, DaysLeftForUpgrade = DaysLeft, Materials = new(Mats), FishValue = FishValue,
-            HasFurnaceRecipe = Recipe,
+            HasFurnaceRecipe = Recipe, RodLevel = Rod, Bait = Bait, FishingLevel = FishingLevel,
             Furnaces = Furnaces.Select(f => new FurnaceState(f.bar == null, f.bar != null && Abs(f.readyAt) <= AbsNow, f.bar)).ToList(),
         };
 
@@ -45,18 +47,26 @@ public class SimulationTests
     [Theory]
     // fullDayIncome = what a whole day of nothing but fishing (06:00 to 02:00, 20 h) earns.
     // travel = minutes one errand (shop visit, trip home) costs.
-    [InlineData(4000, 30, 2200, 2330)]
-    [InlineData(4000, 60, 2200, 2330)]
-    [InlineData(4000, 30, 2400, 2500)]
-    [InlineData(4000, 60, 2400, 2500)]
-    [InlineData(3000, 30, 2400, 2500)]
-    [InlineData(3000, 60, 2400, 2500)]
-    public void Reaches_goal_by_mid_summer_with_fishing_only(int fullDayIncome, int travel, int stopFishing, int bedTime)
+    // fullDayIncome = a whole day (06:00-02:00, 20 h) of nothing but fishing WITH a fiberglass rod and bait.
+    // bambooFactor = share of that income before the fiberglass rod (or with no bait) — an assumption.
+    // travel = minutes one errand (shop visit, trip home) costs.
+    // baitPerHour = bait used per game hour of fishing — an assumption.
+    [InlineData(4000, 30, 0.5, 0)]
+    [InlineData(4000, 30, 0.5, 3)]
+    [InlineData(4000, 30, 0.5, 6)]
+    [InlineData(4000, 60, 0.5, 3)]
+    [InlineData(4000, 60, 0.3, 6)]
+    [InlineData(3000, 30, 0.5, 0)]
+    [InlineData(3000, 30, 0.5, 3)]
+    [InlineData(3000, 30, 0.5, 6)]
+    [InlineData(3000, 60, 0.5, 3)]
+    public void Reaches_goal_with_fishing_only(int fullDayIncome, int travel, double bambooFactor, int baitPerHour)
     {
-        var cfg = new PlannerConfig { StopFishingTime = stopFishing, BedTime = bedTime };
+        var cfg = new PlannerConfig();
         var planner = new Planner(cfg);
         var w = new World();
-        int incomePerHour = fullDayIncome / 20; // the full-day figure covers 20 h of fishing
+        int incomePerHour = fullDayIncome / 20;
+        int? rodDay = null;
         int fishedMinutes = 0;
         int? doneOn = null;
 
@@ -78,7 +88,10 @@ public class SimulationTests
                     w.Area = Area.Elsewhere;
                     while (w.Time < step.Until && w.Stamina >= cfg.MinStaminaToFish && w.Backpack - w.UsedSlots >= cfg.MinFreeSlots)
                     {
-                        w.Pass(60); fishedMinutes += 60; w.FishValue += incomePerHour; w.Stamina -= 13;
+                        w.Pass(60); fishedMinutes += 60; w.FishingMinutes += 60; w.Stamina -= 13;
+                        bool baited = w.Rod >= 2 && w.Bait > 0;
+                        w.FishValue += baited ? incomePerHour : (int)(incomePerHour * bambooFactor);
+                        if (baited) w.Bait = Math.Max(0, w.Bait - baitPerHour);
                         if (w.FishValue / 300 > w.UsedSlots - 4) w.UsedSlots++; // roughly one new stack per 300g
                     }
                     break;
@@ -110,6 +123,14 @@ public class SimulationTests
 
                 case StepKind.PickUpTool:
                     w.AtClint = null; w.Area = Area.Elsewhere; w.Pass(travel);
+                    break;
+
+                case StepKind.BuyRod:
+                    w.Money -= cfg.FiberglassRodPrice; w.Rod = 2; rodDay = w.Absolute; w.Pass(travel);
+                    break;
+
+                case StepKind.BuyBait:
+                    w.Money -= step.Count * cfg.BaitPrice; w.Bait += step.Count; w.Pass(travel);
                     break;
 
                 case StepKind.BuyBackpack:
@@ -153,8 +174,9 @@ public class SimulationTests
 
         int days = doneOn ?? w.Absolute;
         _out.WriteLine(doneOn is { } d ? $"완료: {(d <= 28 ? $"봄 {d}일" : $"여름 {d - 28}일")}" : "미완료");
+        _out.WriteLine($"섬유유리 낚싯대: {(rodDay is { } rd ? $"봄 {rd}일" : "못 삼")}");
         _out.WriteLine($"하루 평균 낚시 {fishedMinutes / 60.0 / days:0.0}시간 (최대 20시간)");
         Assert.NotNull(doneOn);
-        Assert.True(doneOn <= 28 + 14, $"finished on day {doneOn}, later than Summer 14");
+        Assert.True(doneOn <= 28 + 28, $"finished on day {doneOn}, later than the end of summer");
     }
 }

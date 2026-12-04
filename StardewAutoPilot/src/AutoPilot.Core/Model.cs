@@ -46,6 +46,12 @@ public sealed class GameSnapshot
     public int FishValue { get; init; }
 
     public bool HasFurnaceRecipe { get; init; }
+
+    public int FishingLevel { get; init; }
+    /// <summary>Best rod owned: 0 bamboo, 1 training, 2 fiberglass, 3 iridium (FishingRod.UpgradeLevel).</summary>
+    public int RodLevel { get; init; }
+    /// <summary>Bait in the inventory plus bait attached to the rod.</summary>
+    public int Bait { get; init; }
     public List<FurnaceState> Furnaces { get; init; } = new();
 
     public int Count(Material m) => Materials.TryGetValue(m, out var n) ? n : 0;
@@ -66,6 +72,8 @@ public enum StepKind
     BuyFromClint,   // ore or coal
     BuyStone,       // from Robin
     BuyBackpack,
+    BuyRod,         // fiberglass rod from Willy
+    BuyBait,
     SellFish,       // at Willy's (instant cash) or the shipping bin
     Fish,
     Wait,           // nothing useful possible right now (e.g. before shops open)

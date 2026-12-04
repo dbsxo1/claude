@@ -61,6 +61,16 @@ public sealed class PlannerConfig
     public float MinStaminaToFish { get; set; } = 15;
     public int MinFreeSlots { get; set; } = 1;
 
+    // ---- Willy: fishing gear (unverified prices) ----
+    /// <summary>Rod to own before anything else is bought: 2 = fiberglass (uses bait).</summary>
+    public int TargetRodLevel { get; set; } = 2;
+    public int FiberglassRodPrice { get; set; } = 1800;
+    public int FiberglassRodFishingLevel { get; set; } = 2;
+    public int BaitPrice { get; set; } = 5;
+    /// <summary>Restock when bait drops below this, buying up to BaitStock.</summary>
+    public int MinBait { get; set; } = 30;
+    public int BaitStock { get; set; } = 150;
+
     public ShopHours Clint { get; set; } = new() { Open = 900, Close = 1600, ClosedDates = { "Spring 13", "Spring 24", "Summer 11", "Summer 28" } };
     public ShopHours Pierre { get; set; } = new() { Open = 900, Close = 1700, ClosedWeekdays = { 3 }, ClosedDates = { "Spring 13", "Spring 24", "Summer 11", "Summer 28" } };
     public ShopHours Willy { get; set; } = new() { Open = 900, Close = 1700, ClosedDates = { "Spring 13", "Spring 24", "Summer 11", "Summer 28" } };

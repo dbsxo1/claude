@@ -31,11 +31,15 @@ public sealed class Planner
         if (s.FreeSlots < _c.MinFreeSlots && s.FishValue > 0)
             return Sell(s, "가방이 가득 참");
 
-        // 4. Clint.
+        // 4. Willy: the fiberglass rod comes first (it is what the fishing income assumes), then bait.
+        var gear = DecideFishingGear(s);
+        if (gear != null) return gear;
+
+        // 5. Clint.
         var clint = DecideClint(s);
         if (clint != null) return clint;
 
-        // 5. Robin (stone for a furnace).
+        // 6. Robin (stone for a furnace).
         if (FurnaceWanted(s) && s.Count(Material.Stone) < _c.FurnaceStone && _c.Robin.IsOpen(s, 20))
         {
             int need = _c.FurnaceStone - s.Count(Material.Stone);
@@ -43,11 +47,11 @@ public sealed class Planner
                 return new(StepKind.BuyStone, $"화로용 돌 {need}개", Item: Material.Stone, Count: need);
         }
 
-        // 6. Pierre (backpack) once nothing else needs the money.
+        // 7. Pierre (backpack) once nothing else needs the money.
         var pack = DecideBackpack(s);
         if (pack != null) return pack;
 
-        // 7. Fish until the next shop task opens, or until the evening.
+        // 8. Fish until the next shop task opens, or until the evening.
         if (s.Stamina >= _c.MinStaminaToFish && s.TimeOfDay < _c.StopFishingTime)
         {
             // Fish in chunks so the planner gets a chance to visit shops while they are open.
@@ -57,7 +61,7 @@ public sealed class Planner
             return new(StepKind.Fish, "돈 벌기", FishingSpot: PickSpot(s), Until: until);
         }
 
-        // 8. Nothing left to do today.
+        // 9. Nothing left to do today.
         return new(StepKind.Sleep, s.Stamina < _c.MinStaminaToFish ? "기력 부족" : "낚시 종료 시간");
     }
 
@@ -168,7 +172,7 @@ public sealed class Planner
     {
         // Money we must not spend on ore: the next upgrade fee once its bars are in hand,
         // and the stone for a wanted furnace (more furnaces = faster smelting).
-        int reserve = 0;
+        int reserve = RodWanted(s) ? _c.FiberglassRodPrice : 0;
         if (next is { } tool && s.ToolAtClint == null)
         {
             int target = s.ToolLevels.GetValueOrDefault(tool) + 1;
@@ -194,10 +198,14 @@ public sealed class Planner
         foreach (var (item, need, price) in order)
         {
             if (need <= 0) continue;
+
+            // Buy in whole batches (one upgrade's worth): every errand costs fishing time.
+            int batch = item == Material.Coal ? _c.BarsPerUpgrade : _c.BarsPerUpgrade * _c.OrePerBar;
+            int minimum = Math.Min(need, batch);
             int affordable = Math.Min(need, budget / price);
-            if (affordable <= 0)
+            if (affordable < minimum)
             {
-                if (s.FishValue > 0 && s.Money + s.FishValue - reserve >= price * Math.Min(need, _c.OrePerBar) && _c.Willy.IsOpen(s, 10))
+                if (s.FishValue > 0 && s.Money + s.FishValue - reserve >= price * minimum && _c.Willy.IsOpen(s, 10))
                     return Sell(s, $"{item} 살 돈 마련");
                 return null; // can't afford the most important item yet; don't spend on less important ones
             }
@@ -224,6 +232,30 @@ public sealed class Planner
         int needed = UpcomingUpgrades(s).Take(_c.BuyAheadUpgrades).Count(u => u.level == level) * _c.BarsPerUpgrade;
         int supply = s.Count(bar) + s.Furnaces.Count(f => f.Producing == bar && !f.IsEmpty);
         return Math.Max(0, needed - supply);
+    }
+
+    public bool RodWanted(GameSnapshot s) =>
+        s.RodLevel < _c.TargetRodLevel && s.FishingLevel >= _c.FiberglassRodFishingLevel;
+
+    private PlanStep? DecideFishingGear(GameSnapshot s)
+    {
+        if (!_c.Willy.IsOpen(s, 10)) return null;
+
+        if (RodWanted(s))
+        {
+            if (s.Money >= _c.FiberglassRodPrice)
+                return new(StepKind.BuyRod, "섬유유리 낚싯대 구매");
+            if (s.Money + s.FishValue >= _c.FiberglassRodPrice && s.FishValue > 0)
+                return Sell(s, "낚싯대 살 돈 마련");
+        }
+
+        if (s.RodLevel >= 2 && s.Bait < _c.MinBait)
+        {
+            int count = Math.Min(_c.BaitStock - s.Bait, s.Money / _c.BaitPrice);
+            if (count > 0)
+                return new(StepKind.BuyBait, $"미끼 {count}개", Count: count);
+        }
+        return null;
     }
 
     private PlanStep? DecideBackpack(GameSnapshot s)

@@ -61,7 +61,7 @@ public sealed class FishingExecutor : StepExecutor
             return ExecStatus.Running;
         }
 
-        if (p.CurrentTool is not FishingRod rod)
+        if (p.CurrentTool is not FishingRod rod || rod != SnapshotReader.BestRod())
         {
             if (!EquipRod()) return Fail("낚싯대가 가방에 없습니다.");
             return ExecStatus.Running;
@@ -72,6 +72,7 @@ public sealed class FishingExecutor : StepExecutor
             case Phase.Cast:
                 if (ShouldStop(out var why)) { Monitor.Log($"낚시 종료: {why}", LogLevel.Trace); return ExecStatus.Done; }
                 if (!Context.IsPlayerFree || p.UsingTool) return ExecStatus.Running;
+                GameActions.AttachBait(rod);
                 Game1.pressUseToolButton();
                 Enter(Phase.Charging);
                 break;
@@ -133,16 +134,10 @@ public sealed class FishingExecutor : StepExecutor
 
     private static bool EquipRod()
     {
-        var items = Game1.player.Items;
-        for (int i = 0; i < items.Count; i++)
-        {
-            if (items[i] is FishingRod)
-            {
-                Game1.player.CurrentToolIndex = i;
-                return true;
-            }
-        }
-        return false;
+        var best = SnapshotReader.BestRod();
+        if (best == null) return false;
+        Game1.player.CurrentToolIndex = Game1.player.Items.IndexOf(best);
+        return true;
     }
 
     /// <summary>Keep the green bar centred on the fish.</summary>

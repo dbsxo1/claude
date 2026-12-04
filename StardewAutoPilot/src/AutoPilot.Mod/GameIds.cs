@@ -6,6 +6,10 @@ namespace AutoPilot.Mod;
 public static class GameIds
 {
     public const string Furnace = "(BC)13";
+    public const string Bait = "(O)685";
+
+    /// <summary>Candidate IDs for the fiberglass rod; the first one the game knows is used (spelling unverified).</summary>
+    public static readonly string[] FiberglassRod = { "(T)FiberglassRod", "(T)FiberGlassRod" };
 
     public static readonly Dictionary<Material, string> Items = new()
     {

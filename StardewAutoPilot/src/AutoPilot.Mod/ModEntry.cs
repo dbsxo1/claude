@@ -115,6 +115,8 @@ public sealed class ModEntry : Mod
             StepKind.BuyFromClint => Act("Clint", () => GameActions.Buy(step.Item!.Value, step.Count, PriceOf(step.Item!.Value))),
             StepKind.BuyStone => Act("Robin", () => GameActions.Buy(Material.Stone, step.Count, cfg.StonePrice)),
             StepKind.BuyBackpack => Act("Pierre", () => GameActions.BuyBackpack(cfg)),
+            StepKind.BuyRod => Act("Willy", () => GameActions.BuyFiberglassRod(cfg)),
+            StepKind.BuyBait => Act("Willy", () => GameActions.BuyBait(step.Count, cfg)),
             StepKind.PlaceFurnace => Act("ShippingBin", () => GameActions.PlaceFurnace(_config)),
             StepKind.LoadFurnace => Act("ShippingBin", () => GameActions.LoadFurnace(step.FurnaceIndex, step.Item!.Value)),
             StepKind.CollectFurnace => Act("ShippingBin", () => GameActions.CollectFurnace(step.FurnaceIndex)),
@@ -167,6 +169,7 @@ public sealed class ModEntry : Mod
         Monitor.Log(
             $"자동 모드: {(_enabled ? "켜짐" : "꺼짐")}\n" +
             $"돈 {s.Money}g, 가방 {s.BackpackSize}칸, 도구 {string.Join(", ", s.ToolLevels.Select(kv => $"{kv.Key}={kv.Value}"))}\n" +
+            $"낚시 레벨 {s.FishingLevel}, 낚싯대 단계 {s.RodLevel}, 미끼 {s.Bait}개\n" +
             $"클린트: {(s.ToolAtClint?.ToString() ?? "없음")} ({s.DaysLeftForUpgrade}일 남음), 화로 {s.Furnaces.Count}개, 화로 제작법 {(s.HasFurnaceRecipe ? "있음" : "없음")}\n" +
             $"남은 예산(업그레이드+광석): {_planner.RemainingUpgradeBudget(s)}g\n" +
             $"다음 계획: {step.Kind} — {step.Reason}\n" +
