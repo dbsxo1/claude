@@ -154,4 +154,20 @@ public class PlannerTests
         Assert.Equal(StepKind.BuyBait, step.Kind);
         Assert.Equal(145, step.Count);
     }
+
+    [Fact]
+    public void Shop_rules_from_the_wiki()
+    {
+        // Spring 6 is a Saturday: Willy closed unless it rains.
+        Assert.False(_cfg.Willy.IsOpen(new GameSnapshot { Day = 6, TimeOfDay = 1000 }));
+        Assert.True(_cfg.Willy.IsOpen(new GameSnapshot { Day = 6, TimeOfDay = 1000, Weather = Weather.Rain }));
+        // Spring 5 is a Friday: Robin closes at 4pm.
+        Assert.True(_cfg.Robin.IsOpen(new GameSnapshot { Day = 5, TimeOfDay = 1500 }));
+        Assert.False(_cfg.Robin.IsOpen(new GameSnapshot { Day = 5, TimeOfDay = 1600 }));
+        // Pierre closed on Wednesdays (Spring 3).
+        Assert.False(_cfg.Pierre.IsOpen(new GameSnapshot { Day = 3, TimeOfDay = 1000 }));
+        // Moonlight Jellies (Summer 28): Clint open, Willy closed.
+        Assert.True(_cfg.Clint.IsOpen(new GameSnapshot { Season = Season.Summer, Day = 28, TimeOfDay = 1000 }));
+        Assert.False(_cfg.Willy.IsOpen(new GameSnapshot { Season = Season.Summer, Day = 28, TimeOfDay = 1000 }));
+    }
 }

@@ -39,6 +39,7 @@ public sealed class ModConfig
         ["ShippingBin"] = new() { Location = "Farm" },
         ["Beach"] = new() { Location = "Beach" },
         ["Town.River"] = new() { Location = "Town" },
+        ["Lake"] = new() { Location = "Mountain" },
     };
 
     /// <summary>Free farm tiles where new furnaces may be placed, e.g. "64,15". Fill in with autopilot_mark_furnace.</summary>
@@ -47,4 +48,7 @@ public sealed class ModConfig
     public PlannerConfig Planner { get; set; } = new();
 
     public bool VerboseLog { get; set; } = true;
+
+    /// <summary>Write casts/trips/days CSV files to the mod's "records" folder, also during manual play.</summary>
+    public bool RecordPlay { get; set; } = true;
 }

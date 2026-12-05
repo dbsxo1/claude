@@ -26,6 +26,8 @@ public sealed class ModEntry : Mod
         _config = helper.ReadConfig<ModConfig>();
         _planner = new Planner(_config.Planner);
         _nav = new Navigator(_config);
+        if (_config.RecordPlay)
+            new Recorder(helper, Monitor, () => _enabled);
 
         helper.Events.Input.ButtonPressed += OnButtonPressed;
         helper.Events.GameLoop.UpdateTicked += OnUpdateTicked;

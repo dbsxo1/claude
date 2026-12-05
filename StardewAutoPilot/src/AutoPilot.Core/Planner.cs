@@ -56,7 +56,7 @@ public sealed class Planner
         {
             // Fish in chunks so the planner gets a chance to visit shops while they are open.
             int until = Math.Min(_c.StopFishingTime, TimeMath.Add(s.TimeOfDay, _c.FishingChunkMinutes));
-            if (HasClintWorkToday(s) && s.TimeOfDay < _c.Clint.Open && !IsClosedDay(_c.Clint, s))
+            if (HasClintWorkToday(s) && s.TimeOfDay < _c.Clint.Open && _c.Clint.IsOpenToday(s))
                 until = Math.Min(until, _c.Clint.Open);
             return new(StepKind.Fish, "돈 벌기", FishingSpot: PickSpot(s), Until: until);
         }
@@ -294,9 +294,6 @@ public sealed class Planner
         if (rain && _c.FishingSpots.TryGetValue($"{s.Season}.Rain", out var r)) return r;
         return _c.FishingSpots.TryGetValue(s.Season.ToString(), out var spot) ? spot : "Beach";
     }
-
-    private static bool IsClosedDay(ShopHours h, GameSnapshot s) =>
-        h.ClosedWeekdays.Contains(s.DayOfWeek) || h.ClosedDates.Contains($"{s.Season} {s.Day}", StringComparer.OrdinalIgnoreCase);
 
     private int Price(Material ore) => ore switch
     {

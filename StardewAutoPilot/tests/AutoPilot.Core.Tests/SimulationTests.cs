@@ -22,8 +22,10 @@ public class SimulationTests
         public ToolKind? AtClint; public int DaysLeft;
         public Dictionary<Material, int> Mats = new();
         public int FishValue; public int Shipped; public bool Recipe; public bool GotCopperOre;
-        public int Rod; public int Bait; public int FishingMinutes;
-        public int FishingLevel => FishingMinutes >= 8 * 60 ? 2 : FishingMinutes >= 3 * 60 ? 1 : 0; // assumption
+        public int Rod; public int Bait; public int FishingXp;
+        /// <summary>Level as the shops see it: Willy offers level-2 gear the day after the level is reached (wiki: letter next day).</summary>
+        public int ShopLevel;
+        public int Level => FishingMath.LevelFor(FishingXp);
         public List<(Material? bar, int readyAt)> Furnaces = new();
         public Area Area = Area.Home;
         public int Absolute => (int)Season * 28 + Day;
@@ -33,7 +35,7 @@ public class SimulationTests
             Day = Day, Season = Season, TimeOfDay = Time, Money = Money, Stamina = Stamina,
             BackpackSize = Backpack, FreeSlots = Backpack - UsedSlots, ToolLevels = new(Tools),
             ToolAtClint = AtClint, DaysLeftForUpgrade = DaysLeft, Materials = new(Mats), FishValue = FishValue,
-            HasFurnaceRecipe = Recipe, RodLevel = Rod, Bait = Bait, FishingLevel = FishingLevel,
+            HasFurnaceRecipe = Recipe, RodLevel = Rod, Bait = Bait, FishingLevel = ShopLevel,
             Furnaces = Furnaces.Select(f => new FurnaceState(f.bar == null, f.bar != null && Abs(f.readyAt) <= AbsNow, f.bar)).ToList(),
         };
 
@@ -45,29 +47,29 @@ public class SimulationTests
     }
 
     [Theory]
-    // fullDayIncome = what a whole day of nothing but fishing (06:00 to 02:00, 20 h) earns.
-    // travel = minutes one errand (shop visit, trip home) costs.
-    // fullDayIncome = a whole day (06:00-02:00, 20 h) of nothing but fishing WITH a fiberglass rod and bait.
-    // bambooFactor = share of that income before the fiberglass rod (or with no bait) — an assumption.
-    // travel = minutes one errand (shop visit, trip home) costs.
-    // baitPerHour = bait used per game hour of fishing — an assumption.
-    [InlineData(4000, 30, 0.5, 0)]
-    [InlineData(4000, 30, 0.5, 3)]
-    [InlineData(4000, 30, 0.5, 6)]
-    [InlineData(4000, 60, 0.5, 3)]
-    [InlineData(4000, 60, 0.3, 6)]
-    [InlineData(3000, 30, 0.5, 0)]
-    [InlineData(3000, 30, 0.5, 3)]
-    [InlineData(3000, 30, 0.5, 6)]
-    [InlineData(3000, 60, 0.5, 3)]
-    public void Reaches_goal_with_fishing_only(int fullDayIncome, int travel, double bambooFactor, int baitPerHour)
+    // Fishing model built from wiki mechanics (Fishing page):
+    //  - bite time is random between 0.6 s and (30 - 0.25 x level) s; bait halves both ends
+    //  - 10 game minutes = 7 real seconds
+    //  - XP per catch = (quality + 1) x 3 + difficulty / 3; levels at 100 / 380 / 770 / 1300 / 2150 XP
+    // Still assumed (measure with the mod's recorder): overheadSec = cast + minigame + holding the fish, in real seconds;
+    // average fish = normal quality, difficulty 30 (13 XP); 1 bait per catch; 4 stamina per catch.
+    // fullDayIncome calibrates the value of one fish: it is what 20 h of fishing earns with a fiberglass rod and bait at level 3.
+    [InlineData(4000, 30, 15)]
+    [InlineData(4000, 30, 25)]
+    [InlineData(4000, 60, 15)]
+    [InlineData(4000, 60, 25)]
+    [InlineData(3000, 30, 15)]
+    [InlineData(3000, 60, 25)]
+    public void Reaches_goal_with_fishing_only(int fullDayIncome, int travel, int overheadSec)
     {
         var cfg = new PlannerConfig();
         var planner = new Planner(cfg);
         var w = new World();
-        int incomePerHour = fullDayIncome / 20;
-        int? rodDay = null;
-        int fishedMinutes = 0;
+        double catchesPerDayRef = 20 * 60 / FishingMath.GameMinutesPerCatch(level: 3, bait: true, overheadSec);
+        int valuePerFish = (int)(fullDayIncome / catchesPerDayRef);
+        double catchProgress = 0;
+        int catches = 0, baitUsed = 0, fishedMinutes = 0;
+        int? rodDay = null, level2Day = null;
         int? doneOn = null;
 
         for (int guard = 0; guard < 20_000 && w.Absolute <= 56; guard++)
@@ -88,11 +90,16 @@ public class SimulationTests
                     w.Area = Area.Elsewhere;
                     while (w.Time < step.Until && w.Stamina >= cfg.MinStaminaToFish && w.Backpack - w.UsedSlots >= cfg.MinFreeSlots)
                     {
-                        w.Pass(60); fishedMinutes += 60; w.FishingMinutes += 60; w.Stamina -= 13;
+                        w.Pass(10); fishedMinutes += 10;
                         bool baited = w.Rod >= 2 && w.Bait > 0;
-                        w.FishValue += baited ? incomePerHour : (int)(incomePerHour * bambooFactor);
-                        if (baited) w.Bait = Math.Max(0, w.Bait - baitPerHour);
-                        if (w.FishValue / 300 > w.UsedSlots - 4) w.UsedSlots++; // roughly one new stack per 300g
+                        catchProgress += 10 / FishingMath.GameMinutesPerCatch(w.Level, baited, overheadSec);
+                        while (catchProgress >= 1)
+                        {
+                            catchProgress -= 1; catches++;
+                            w.FishingXp += 13; w.Stamina -= 4; w.FishValue += valuePerFish;
+                            if (w.Rod >= 2 && w.Bait > 0) { w.Bait--; baitUsed++; }
+                            if (catches % 8 == 0) w.UsedSlots++; // a new kind of fish now and then takes a slot
+                        }
                     }
                     break;
 
@@ -162,6 +169,8 @@ public class SimulationTests
                     if (w.AtClint != null && w.DaysLeft > 0) w.DaysLeft--;
                     for (int i = 0; i < w.Furnaces.Count; i++) if (w.Furnaces[i].bar != null) w.Furnaces[i] = (w.Furnaces[i].bar, 0);
                     if (w.GotCopperOre) w.Recipe = true; // assumption: Clint's letter arrives the next morning
+                    w.ShopLevel = w.Level; // gear unlocked by a level shows up the next day
+                    if (level2Day == null && w.Level >= 2) level2Day = w.Absolute;
                     w.Day++; w.Time = 600; w.Stamina = 270;
                     if (w.Day > 28) { w.Day = 1; w.Season = w.Season + 1; }
                     break;
@@ -174,9 +183,28 @@ public class SimulationTests
 
         int days = doneOn ?? w.Absolute;
         _out.WriteLine(doneOn is { } d ? $"완료: {(d <= 28 ? $"봄 {d}일" : $"여름 {d - 28}일")}" : "미완료");
-        _out.WriteLine($"섬유유리 낚싯대: {(rodDay is { } rd ? $"봄 {rd}일" : "못 삼")}");
+        _out.WriteLine($"물고기 1마리 평균 {valuePerFish}g, 대나무 낚싯대 하루 종일 수입(레벨 0) {(int)(20 * 60 / FishingMath.GameMinutesPerCatch(0, false, overheadSec) * valuePerFish)}g");
+        _out.WriteLine($"낚시 레벨 2: 봄 {level2Day}일 / 섬유유리 낚싯대: {(rodDay is { } rd ? $"봄 {rd}일" : "못 삼")} / 최종 레벨 {w.Level}");
+        _out.WriteLine($"잡은 물고기 {catches}마리, 미끼 {baitUsed}개 (하루 평균 {baitUsed / (double)days:0})");
         _out.WriteLine($"하루 평균 낚시 {fishedMinutes / 60.0 / days:0.0}시간 (최대 20시간)");
         Assert.NotNull(doneOn);
         Assert.True(doneOn <= 28 + 28, $"finished on day {doneOn}, later than the end of summer");
+    }
+}
+
+/// <summary>Fishing timing from the wiki's bite-time rules.</summary>
+public static class FishingMath
+{
+    private static readonly int[] LevelXp = { 100, 380, 770, 1300, 2150, 3300, 4800, 6900, 10000, 15000 };
+
+    public static int LevelFor(int xp) => LevelXp.Count(t => xp >= t);
+
+    /// <summary>Average game minutes from one cast to the next catch.</summary>
+    public static double GameMinutesPerCatch(int level, bool bait, int overheadSec)
+    {
+        double min = 0.6, max = 30 - 0.25 * level;
+        if (bait) { min = Math.Max(0.5, min * 0.5); max *= 0.5; }
+        double realSeconds = (min + max) / 2 + overheadSec;
+        return realSeconds * 10 / 7.0;
     }
 }
