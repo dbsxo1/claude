@@ -81,6 +81,28 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic
 .row .lock{width:11px;height:14px;margin-left:8px;flex:none}
 .row .wf{width:17px;height:13px;margin-left:10px;flex:none}
 
+/* ---------- 입력 칸 ---------- */
+.row.inp .lbl{flex:none;margin-right:12px}
+.row.hmrow .lbl{flex:1}
+.tf{flex:1;min-width:0;border:0;outline:none;background:transparent;font:inherit;font-size:17px;letter-spacing:-.43px;color:var(--sub2);
+  text-align:right;padding:15px 0;-webkit-user-select:text;user-select:text}
+.tf.full{text-align:left;color:var(--text)}
+.tf:focus{color:var(--blue)}
+.tf.sm{flex:none;width:44px}
+.tf::-webkit-outer-spin-button,.tf::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.tf[type=number]{-moz-appearance:textfield}
+.sfx{color:var(--sub2);font-size:17px;margin-left:4px}
+.row.inp .sfx + .tf{margin-left:6px}
+.group.plain{background:transparent}
+.prof{display:flex;flex-direction:column;align-items:center;padding:4px 0 6px}
+.prof .av{width:84px;height:84px;border-radius:42px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(#A9B6D6,#6F80AE);color:#fff;font-size:32px;font-weight:500;margin-bottom:10px}
+.prof .nm{font-size:24px;font-weight:700;letter-spacing:-.3px;min-height:29px}
+.stlive{margin:-27px 0 22px}
+.batt.red .pct{color:var(--red)}
+.batt.red .bar i{background:var(--red)}
+[data-to]{cursor:pointer}
+
 /* ---------- 계정 ---------- */
 .acct{min-height:80px}
 .acct .av{width:60px;height:60px;border-radius:30px;margin-right:14px;flex:none;display:flex;align-items:center;justify-content:center;
@@ -227,7 +249,9 @@ const DEFAULTS = {
   grid:false, level:false, mirror:true, ccInApps:true, standby:true, standbyNight:true, siriLock:false, siriType:false,
   sosHold:true, sos5:false, crash:true, devDark:false, previews:true, location:true, appTracking:false,
   airdrop:true, handoff:true, autoUpdate:true, screenDistance:false, ndrop:true, icloudPhotos:true, icloudDrive:true,
-  gcOn:true, doubleClick:true, appsAuto:true, devMode:true, focusShare2:true
+  gcOn:true, doubleClick:true, appsAuto:true, devMode:true, focusShare2:true,
+  name:'이름', battPct:78, battLast:100, battLastTime:'(오늘) 오전 8:10', battHealth:'정상',
+  st:[10,30,25,355,0,0,0]   // 스크린 타임: 일~토, 분 단위
 };
 let S;
 try{ S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('iosSettings')||'{}')); }catch(e){ S = {...DEFAULTS}; }
@@ -294,14 +318,23 @@ function chartHTML(vals, labels, avg, color, gridLabels){
   return `<div class="chart" ${wrap}>${grid}${avgLine}<div class="bars">${bars}</div></div>`;
 }
 function batteryCard(){
-  const pct = 78;
-  return `<div class="batt ${S.lowPower?'low':''}">${SVG.infoGray}<div class="pct">${pct}<span>%</span></div>
-    <div class="last">마지막 충전량: 100%(오늘) 오전 8:10</div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+  const pct = Math.max(0, Math.min(100, +S.battPct||0));
+  const cls = S.lowPower ? 'low' : (pct<=20 ? 'red' : '');
+  return `<div class="batt ${cls}" data-to="batteryedit">${SVG.infoGray}<div class="pct">${pct}<span>%</span></div>
+    <div class="last">마지막 충전량: ${esc(S.battLast)}%${esc(S.battLastTime)}</div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
 }
+/* 이름 → 프로필 원 안 글자 (한글 3글자 이상이면 뒤 두 글자, 영문은 이니셜) */
+function initials(name){
+  name=(name||'').trim(); if(!name) return '';
+  if(/^[가-힣]+$/.test(name)) return name.length>=3 ? name.slice(-2) : name;
+  const w=name.split(/\s+/); return (w[0][0]+(w[1]?w[1][0]:'')).toUpperCase();
+}
+const hm = m => { m=Math.round(m); const h=Math.floor(m/60), r=m%60; return h ? (r ? `${h}시간 ${r}분` : `${h}시간`) : `${r}분`; };
+function stAvg(){ const used=S.st.filter(v=>v>0); return used.length ? used.reduce((a,b)=>a+b,0)/used.length : 0; }
 
 const PAGES = {
   root:{ title:'설정', root:true, groups:()=>[
-    {rows:[{acct:true, label:'이름', sub:'Apple 계정, iCloud 등', to:'account'}]},
+    {rows:[{acct:true, label:()=>S.name||'이름', sub:'Apple 계정, iCloud 등', to:'account'}]},
     {rows:[
       {label:'에어플레인 모드', icon:'airplane', toggle:'airplane', rerender:true, onChange:airplaneChanged},
       {label:'Wi-Fi', icon:'wifi', to:'wifi', detail:()=> S.wifi ? (S.wifiNet||'연결되지 않음') : '끔'},
@@ -345,6 +378,8 @@ const PAGES = {
   ]},
 
   account:{ title:'Apple 계정', groups:()=>[
+    {custom:()=>`<div class="prof"><div class="av">${esc(initials(S.name))}</div><div class="nm">${esc(S.name||'이름')}</div></div>`, plain:true},
+    {header:'이름', rows:[{input:'name', placeholder:'이름 입력', live:'.prof .nm, .prof .av'}], footer:'입력한 이름은 이 기기에만 저장됩니다.'},
     {rows:[{label:'개인 정보'},{label:'로그인 및 보안'},{label:'결제 및 배송'},{label:'구독'}]},
     {rows:[{label:'iCloud', icon:'icloud', to:'icloud', detail:'5GB'},{label:'나의 찾기'},{label:'가족 공유'}]},
     {rows:[{label:'로그아웃', kind:'danger', center:true}]},
@@ -385,9 +420,19 @@ const PAGES = {
     {custom:()=>`<div class="stcard" style="padding-bottom:14px"><div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">${SVGICON.usage}<b style="font-size:17px;font-weight:600">최근 사용량</b></div>
       <div style="font-size:15px;color:var(--sub);line-height:1.38;padding-left:40px">배터리 사용량이 평소와 비슷합니다.</div></div>`},
     {header:'일일 사용 시간', custom:()=>chartHTML([.4,.2,.25,.5,.3,.35,.15,2.8],['수','목','금','토','일','월','화','수'],null,'#FF9F0A')},
-    {rows:[{label:'배터리 성능 상태', detail:'정상'},{label:'충전'},
+    {rows:[{label:'배터리 성능 상태', detail:()=>S.battHealth},{label:'충전'},
            {label:'전력 모드', to:'powermode', detail:()=>S.lowPower?'저전력':'기본'},
            {label:'배터리 잔량 표시(%)', toggle:'batteryPct'}]},
+    {rows:[{label:'배터리 값 편집', kind:'action', to:'batteryedit'}]},
+  ]},
+  batteryedit:{ title:'배터리 값 편집', groups:()=>[
+    {header:'배터리', rows:[
+      {label:'현재 잔량', input:'battPct', type:'number', min:0, max:100, suffix:'%'},
+      {label:'마지막 충전량', input:'battLast', type:'number', min:0, max:100, suffix:'%'},
+      {label:'충전 시각', input:'battLastTime', placeholder:'(오늘) 오전 8:10'},
+      {label:'성능 상태', input:'battHealth', placeholder:'정상'}]},
+    {rows:[{label:'기본값으로 되돌리기', kind:'danger', act:()=>{['battPct','battLast','battLastTime','battHealth'].forEach(k=>S[k]=DEFAULTS[k]);}}],
+     footer:'20% 이하이면 빨간색, 저전력 모드이면 노란색으로 표시됩니다.'},
   ]},
   powermode:{ title:'전력 모드', groups:()=>[
     {rows:[{label:'기본', choice:()=>!S.lowPower, pick:()=>{S.lowPower=false;}},
@@ -454,8 +499,8 @@ const PAGES = {
   ]},
 
   screentime:{ title:'스크린 타임', groups:()=>[
-    {header:'이 iPhone', custom:()=>`<div class="stcard"><div class="cap">일일 평균</div><div class="big">1시간 45분</div>
-      ${chartHTML([.1,.5,.4,3.1,0,0,0],['일','월','화','수','목','금','토'],1.75,'#2FB3D3',true)}</div>`,
+    {header:'이 iPhone', custom:()=>`<div class="stcard" data-to="stedit"><div class="cap">일일 평균</div><div class="big">${hm(stAvg())}</div>
+      ${chartHTML(S.st.map(m=>m/60),['일','월','화','수','목','금','토'],stAvg()/60,'#2FB3D3',true)}</div>`,
       rows:[{label:'앱 및 웹사이트 활동 모두 보기'}]},
     {stamp:()=>`오늘 ${nowLabel()}에 업데이트됨`},
     {header:'사용 시간 제한', rows:[
@@ -471,6 +516,14 @@ const PAGES = {
     {rows:[{label:'모든 기기에서 공유', toggle:'focusShare2'}], footer:'iCloud에 로그인된 어떤 기기에서든 이 옵션을 활성화하여 스크린 타임 설정을 동기화할 수 있습니다.'},
     {rows:[{label:'가족에 대한 스크린 타임 설정', kind:'action'}], footer:'가족 공유를 설정하여 가족의 기기에서 스크린 타임을 사용할 수 있습니다.'},
     {rows:[{label:'앱 및 웹사이트 활동 끄기', kind:'danger'}], footer:'앱 및 웹사이트 활동을 끄면 실시간 리포트, 다운타임, 앱 시간 제한 및 \'항상 허용\' 설정이 비활성화됩니다.'},
+    {rows:[{label:'스크린 타임 기록 편집', kind:'action', to:'stedit'}]},
+  ]},
+  stedit:{ title:'스크린 타임 기록 편집', groups:()=>[
+    {header:'요일별 사용 시간', rows:['일','월','화','수','목','금','토'].map((d,i)=>({label:d+'요일', hm:i}))},
+    {stampLive:true},
+    {rows:[{label:'모두 0으로', kind:'danger', act:()=>{S.st=[0,0,0,0,0,0,0];}},
+           {label:'기본값으로 되돌리기', kind:'action', act:()=>{S.st=DEFAULTS.st.slice();}}],
+     footer:'일일 평균은 0이 아닌 요일의 평균으로 자동 계산됩니다.'},
   ]},
   distance:{ title:'화면 주시 거리', groups:()=>[
     {rows:[{label:'화면 주시 거리', toggle:'screenDistance'}], footer:'iPhone을 너무 가까이에서 보고 있으면 알려줍니다.'},
@@ -537,8 +590,9 @@ const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 
 function rowEl(r, page){
   if(r.acct){
-    const n=el(`<div class="row acct tap"><div class="av">${esc(r.label.slice(0,1))}</div><div class="lbl">${esc(r.label)}<small>${esc(r.sub)}</small></div>${SVG.chev}</div>`);
-    n.onclick=()=>push(r.to, r.label);
+    const nm=val(r.label);
+    const n=el(`<div class="row acct tap"><div class="av">${esc(initials(nm))}</div><div class="lbl">${esc(nm)}<small>${esc(r.sub)}</small></div>${SVG.chev}</div>`);
+    n.onclick=()=>push(r.to, nm);
     return n;
   }
   const icon = r.icon ? `<img class="ic" src="${ICON_PATH(r.icon)}" alt="">` : (r.svg ? SVGICON[r.svg] : '');
@@ -579,8 +633,39 @@ function rowEl(r, page){
     if(!r.connected) n.onclick=()=>{ S.wifiNet=r.net; save(); flash(n); setTimeout(()=>refresh(page),200); };
     return n;
   }
+  if(r.input){
+    const v = S[r.input] ?? '';
+    n.classList.add('inp');
+    n.innerHTML = `${r.label?`<div class="lbl">${esc(r.label)}</div>`:''}<input class="tf ${r.label?'':'full'}" ${r.type==='number'?'type="number" inputmode="numeric" pattern="[0-9]*"':'type="text"'}
+      value="${esc(v)}" placeholder="${esc(r.placeholder||'')}" autocomplete="off" enterkeyhint="done">${r.suffix?`<span class="sfx">${esc(r.suffix)}</span>`:''}`;
+    const inp=n.querySelector('input');
+    inp.oninput=()=>{
+      let x=inp.value;
+      if(r.type==='number'){ x = x==='' ? 0 : Math.max(r.min??-1e9, Math.min(r.max??1e9, Math.round(+x||0))); }
+      S[r.input]=x; save();
+      if(r.live) updateLive(page);
+    };
+    inp.onblur=()=>{ if(r.type==='number') inp.value=S[r.input]; };
+    inp.onkeydown=e=>{ if(e.key==='Enter') inp.blur(); };
+    n.onclick=e=>{ if(e.target!==inp) inp.focus(); };
+    return n;
+  }
+  if(r.hm!=null){
+    const m=S.st[r.hm]||0;
+    n.classList.add('inp','hmrow');
+    n.innerHTML = `<div class="lbl">${esc(r.label)}</div><input class="tf sm" type="number" inputmode="numeric" pattern="[0-9]*" value="${Math.floor(m/60)}"><span class="sfx">시간</span><input class="tf sm" type="number" inputmode="numeric" pattern="[0-9]*" value="${m%60}"><span class="sfx">분</span>`;
+    const [h,mi]=n.querySelectorAll('input');
+    const upd=()=>{ const H=Math.max(0,Math.min(24,Math.round(+h.value||0))), M=Math.max(0,Math.min(59,Math.round(+mi.value||0)));
+      S.st=S.st.slice(); S.st[r.hm]=Math.min(1440,H*60+M); save(); updateLive(page); };
+    h.oninput=upd; mi.oninput=upd;
+    h.onblur=mi.onblur=()=>{ const t=S.st[r.hm]; h.value=Math.floor(t/60); mi.value=t%60; };
+    [h,mi].forEach(x=>x.onkeydown=e=>{ if(e.key==='Enter') x.blur(); });
+    return n;
+  }
   if(r.kind==='action'||r.kind==='danger'||r.kind==='plain'){
     n.innerHTML = `${icon}<div class="lbl">${esc(r.label)}</div>`;
+    if(r.to) n.onclick=()=>push(r.to, r.label);
+    else if(r.act) n.onclick=()=>{ r.act(); save(); flash(n); setTimeout(()=>refresh(page),150); };
     return n;
   }
   const d = val(r.detail);
@@ -590,6 +675,12 @@ function rowEl(r, page){
   return n;
 }
 
+function updateLive(page){
+  const prof=page.querySelector('.prof');
+  if(prof){ prof.querySelector('.nm').textContent=S.name||'이름'; prof.querySelector('.av').textContent=initials(S.name); }
+  const lv=page.querySelector('.stlive');
+  if(lv) lv.textContent=`일일 평균 ${hm(stAvg())} · 주간 합계 ${hm(S.st.reduce((a,b)=>a+b,0))}`;
+}
 function flash(n){ n.classList.add('hl'); setTimeout(()=>n.classList.remove('hl'),250); }
 
 function bindSwitch(sw, onToggle){
@@ -636,11 +727,12 @@ function buildContent(id, sc, page){
   }
   for(const g of def.groups()){
     if(g.stamp){ sc.appendChild(el(`<div class="stamp">${esc(g.stamp())}</div>`)); continue; }
+    if(g.stampLive){ sc.appendChild(el(`<div class="stamp stlive"></div>`)); updateLive(page); continue; }
     if(g.header) sc.appendChild(el(`<div class="group-h ${g.bigHeader?'big':''}">${esc(g.header)}${g.spinner?SVG.spin:''}</div>`));
     const rows=g.rows||[];
     if(!rows.length && !g.appearance && !g.slider && !g.custom) continue;
-    const box=el(`<div class="group ${g.footer?'with-f':''}"></div>`);
-    if(g.custom) box.appendChild(el(g.custom()));
+    const box=el(`<div class="group ${g.footer?'with-f':''} ${g.plain?'plain':''}"></div>`);
+    if(g.custom){ const c=el(g.custom()); box.appendChild(c); if(c.dataset.to) c.onclick=e=>{ if(!e.target.closest('.row')) push(c.dataset.to); }; }
     if(g.appearance) box.appendChild(appearanceEl(page));
     if(g.slider) box.appendChild(sliderEl(g.slider, g.icons));
     const target = g.custom && box.querySelector('.stcard') ? box.querySelector('.stcard') : box;
@@ -686,8 +778,8 @@ function allRows(){
   const out=[];
   const walk=(id,path,seen)=>{
     if(seen.has(id)||!PAGES[id]) return; seen.add(id);
-    for(const g of PAGES[id].groups()) for(const r of g.rows){
-      if(r.acct||r.net) continue;
+    for(const g of PAGES[id].groups()) for(const r of (g.rows||[])){
+      if(r.acct||r.net||typeof r.label!=='string'||r.input||r.hm!=null) continue;
       out.push({r, path, page:id});
       if(r.to) walk(r.to, path.concat(r.label), seen);
     }
