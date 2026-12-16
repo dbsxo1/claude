@@ -13,13 +13,13 @@
 <style>
 :root{
   --bg:#F2F2F7; --card:#FFFFFF; --text:#000; --sub:#8A8A8E; --sep:rgba(60,60,67,.17);
-  --chev:#BDBDC2; --sub2:#6E6E73; --segbg:#E3E3E8; --gridc:#E5E5EA; --hl:#D1D1D6; --blue:#007AFF; --green:#34C759; --red:#FF3B30;
+  --chev:#BDBDC2; --sub2:#6E6E73; --segbg:#E3E3E8; --gridc:#E5E5EA; --ulab:#C5C5C6; --hl:#D1D1D6; --blue:#007AFF; --green:#34C759; --red:#FF3B30;
   --sw-off:#C5C5C6; --track:#E3E3E8; --glass:rgba(255,255,255,.72); --glass-b:rgba(0,0,0,.07);
   --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
 }
 html[data-theme=dark]{
   --bg:#000; --card:#1C1C1E; --text:#fff; --sub:#8D8D93; --sep:rgba(84,84,88,.6);
-  --chev:#5A5A5F; --sub2:#98989F; --segbg:#2C2C2E; --gridc:#38383A; --hl:#3A3A3C; --blue:#0A84FF; --green:#30D158; --red:#FF453A;
+  --chev:#5A5A5F; --sub2:#98989F; --segbg:#2C2C2E; --gridc:#38383A; --ulab:#636366; --hl:#3A3A3C; --blue:#0A84FF; --green:#30D158; --red:#FF453A;
   --sw-off:#39393D; --track:#39393D; --glass:rgba(44,44,46,.7); --glass-b:rgba(255,255,255,.1);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
@@ -185,7 +185,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic
 .row.app .lbl{padding:9px 0}
 .ubar{display:flex;align-items:center;gap:8px;margin-top:3px}
 .ubar i{display:block;height:7px;border-radius:4px;background:#D1D1D6}
-.ubar span{font-size:15px;color:#B0B0B5}
+.ubar span{font-size:15px;font-weight:400;color:var(--ulab);letter-spacing:-.2px}
 .ic.letter{border-radius:50%;background:#AEAEB2;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px}
 .row.appedit{padding-left:12px}
 .row.appedit .icbtn{cursor:pointer}
