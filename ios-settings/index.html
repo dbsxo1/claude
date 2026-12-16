@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="설정">
+<meta name="theme-color" content="#F2F2F7">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>설정</title>
+<style>
+:root{
+  --bg:#F2F2F7; --card:#FFFFFF; --text:#000; --sub:#8A8A8E; --sep:rgba(60,60,67,.17);
+  --chev:#BDBDC2; --hl:#D1D1D6; --blue:#007AFF; --green:#34C759; --red:#FF3B30;
+  --sw-off:#C5C5C6; --track:#E3E3E8; --glass:rgba(255,255,255,.72); --glass-b:rgba(0,0,0,.07);
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+}
+html[data-theme=dark]{
+  --bg:#000; --card:#1C1C1E; --text:#fff; --sub:#8D8D93; --sep:rgba(84,84,88,.6);
+  --chev:#5A5A5F; --hl:#3A3A3C; --blue:#0A84FF; --green:#30D158; --red:#FF453A;
+  --sw-off:#39393D; --track:#39393D; --glass:rgba(44,44,46,.7); --glass-b:rgba(255,255,255,.1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);overflow:hidden;overscroll-behavior:none}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  color:var(--text);-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+#app{position:fixed;inset:0;overflow:hidden;background:var(--bg)}
+
+/* ---------- 페이지 ---------- */
+.page{position:absolute;inset:0;background:var(--bg);will-change:transform;overflow:hidden}
+.page.shadow{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
+.scroller{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding-top:calc(var(--safe-t) + 56px);padding-bottom:calc(var(--safe-b) + 40px)}
+.page.root .scroller{padding-bottom:calc(var(--safe-b) + 110px)}
+
+/* ---------- 헤더 ---------- */
+.hdr{position:absolute;left:0;right:0;top:0;height:calc(var(--safe-t) + 56px);z-index:5;pointer-events:none}
+.hdr .blur{position:absolute;inset:0 0 -18px 0;opacity:0;transition:opacity .2s;
+  background:linear-gradient(var(--bg) 0%,color-mix(in srgb,var(--bg) 82%,transparent) 55%,transparent 100%);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  -webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
+.hdr.scrolled .blur{opacity:1}
+.hdr .title{position:absolute;left:70px;right:70px;top:calc(var(--safe-t) + 8px);height:40px;line-height:40px;
+  text-align:center;font-size:17px;font-weight:600;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .15s}
+.page.root .hdr .title{opacity:0}
+.page.root .hdr.scrolled .title{opacity:1}
+.back{position:absolute;left:16px;top:calc(var(--safe-t) + 4px);width:44px;height:44px;border-radius:22px;pointer-events:auto;
+  background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+  border:.5px solid var(--glass-b);box-shadow:0 2px 10px rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;
+  transition:transform .15s}
+.back:active{transform:scale(.92)}
+.back svg{width:12px;height:20px}
+.large{font-size:34px;font-weight:700;letter-spacing:.2px;padding:0 16px 10px;margin-top:-6px}
+
+/* ---------- 그룹 ---------- */
+.group-h{font-size:13px;color:var(--sub);text-transform:uppercase;padding:0 32px 7px;margin-top:2px}
+.group-h.big{font-size:20px;font-weight:700;color:var(--text);text-transform:none;padding:0 20px 8px}
+.group{margin:0 16px 35px;background:var(--card);border-radius:26px;overflow:hidden}
+.group-h + .group{margin-top:0}
+.group.with-f{margin-bottom:8px}
+.group-f{font-size:13px;line-height:1.38;color:var(--sub);padding:0 32px;margin-bottom:35px}
+.row{position:relative;display:flex;align-items:center;min-height:52px;padding:0 20px 0 18px;background:var(--card)}
+.row.tap:active,.row.hl{background:var(--hl)}
+.row .ic{width:28px;height:28px;border-radius:7.5px;flex:none;margin-right:14px;object-fit:cover;display:block}
+.row .lbl{flex:1;font-size:17px;letter-spacing:-.43px;padding:15px 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .lbl small{display:block;font-size:13px;color:var(--sub);letter-spacing:-.1px;margin-top:2px;white-space:normal}
+.row .dt{color:var(--sub);font-size:17px;letter-spacing:-.43px;margin-left:8px;white-space:nowrap}
+.row .chev{width:8px;height:14px;margin-left:12px;flex:none}
+.row.noicon{padding-left:20px}
+.row::after{content:"";position:absolute;right:20px;bottom:0;height:.5px;background:var(--sep);left:60px}
+.row.noicon::after{left:20px}
+.row:last-child::after{display:none}
+.row.action .lbl{color:var(--blue)}
+.row.danger .lbl{color:var(--red)}
+.row.center .lbl{text-align:center}
+.row .check{width:16px;height:16px;flex:none;margin-left:10px}
+.row .lead-check{width:16px;margin-right:12px;flex:none}
+.row .info{width:22px;height:22px;flex:none;margin-left:12px}
+.row .lock{width:11px;height:14px;margin-left:8px;flex:none}
+.row .wf{width:17px;height:13px;margin-left:10px;flex:none}
+
+/* ---------- 계정 ---------- */
+.acct{min-height:80px}
+.acct .av{width:60px;height:60px;border-radius:30px;margin-right:14px;flex:none;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(#A5A9B4,#858993);color:#fff;font-size:26px;font-weight:500}
+.acct .lbl{font-size:20px;font-weight:600;letter-spacing:-.3px}
+.acct.row::after{left:92px}
+
+/* ---------- 히어로 카드 ---------- */
+.hero{margin:0 16px 35px;background:var(--card);border-radius:26px;padding:24px 22px 22px;text-align:center}
+.hero img{width:60px;height:60px;border-radius:15px;display:block;margin:0 auto 12px}
+.hero h2{font-size:22px;font-weight:700;letter-spacing:-.3px;margin-bottom:6px}
+.hero p{font-size:15px;line-height:1.38;color:var(--sub)}
+
+/* ---------- 스위치 ---------- */
+.sw{position:relative;width:63px;height:28px;border-radius:14px;border:0;background:var(--sw-off);flex:none;margin-left:10px;
+  transition:background .25s;cursor:pointer;outline:none}
+.sw.on{background:var(--green)}
+.sw i{position:absolute;top:2px;left:2px;width:37px;height:24px;border-radius:12px;background:#fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.18),0 1px 1px rgba(0,0,0,.06);
+  transition:transform .32s cubic-bezier(.3,1.35,.5,1),width .2s,left .2s,top .2s,height .2s,border-radius .2s}
+.sw.on i{transform:translateX(22px)}
+.sw.press i{top:-4px;height:36px;width:47px;left:-3px;border-radius:18px;background:rgba(255,255,255,.88);
+  box-shadow:0 2px 10px rgba(0,0,0,.18),inset 0 0 0 .5px rgba(0,0,0,.06)}
+.sw.on.press i{transform:translateX(19px)}
+
+/* ---------- 슬라이더 ---------- */
+.slider-row{display:flex;align-items:center;gap:12px;padding:14px 20px;position:relative}
+.slider-row::after{content:"";position:absolute;left:20px;right:20px;bottom:0;height:.5px;background:var(--sep)}
+.slider-row:last-child::after{display:none}
+.slider-row svg{flex:none;fill:var(--sub)}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;
+  background:linear-gradient(to right,var(--blue) var(--p,50%),var(--track) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:37px;height:24px;border-radius:12px;background:#fff;margin-top:-9px;
+  box-shadow:0 1px 4px rgba(0,0,0,.22),0 0 0 .5px rgba(0,0,0,.05)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--blue)}
+input[type=range]::-moz-range-thumb{width:37px;height:24px;border-radius:12px;background:#fff;border:0;box-shadow:0 1px 4px rgba(0,0,0,.22)}
+
+/* ---------- 화면 모드 선택 ---------- */
+.appear{display:flex;justify-content:space-around;padding:20px 30px 16px;position:relative}
+.appear::after{content:"";position:absolute;left:20px;right:20px;bottom:0;height:.5px;background:var(--sep)}
+.appear .opt{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer}
+.phone{width:74px;height:150px;border-radius:14px;padding:4px;background:#1c1c1e;position:relative;overflow:hidden}
+.phone div{width:100%;height:100%;border-radius:10px;display:flex;justify-content:center;padding-top:22px;font-size:17px;font-weight:600}
+.phone.l div{background:linear-gradient(160deg,#9fd3ff,#f5c5ff 60%,#ffd9a8);color:#fff}
+.phone.d div{background:linear-gradient(160deg,#1d2b5c,#4a1f6b 60%,#2d1a3a);color:#fff}
+.appear .name{font-size:15px}
+.radio{width:24px;height:24px;border-radius:12px;border:1.5px solid var(--chev);display:flex;align-items:center;justify-content:center}
+.radio.on{background:var(--blue);border-color:var(--blue)}
+.radio svg{width:12px;height:10px;display:none}
+.radio.on svg{display:block}
+
+/* ---------- 하단 검색 ---------- */
+.search{position:absolute;left:28px;right:28px;bottom:max(14px,calc(var(--safe-b) - 5px));height:48px;border-radius:24px;z-index:6;
+  background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+  border:.5px solid var(--glass-b);box-shadow:0 6px 22px rgba(0,0,0,.1),inset 0 1px 0 rgba(255,255,255,.35);
+  display:flex;align-items:center;padding:0 16px 0 14px;transition:left .3s,right .3s}
+.search svg{flex:none}
+.search input{flex:1;border:0;background:transparent;outline:none;font:inherit;font-size:17px;color:var(--text);margin:0 8px 0 9px;letter-spacing:-.43px;
+  -webkit-user-select:text;user-select:text}
+.search input::placeholder{color:var(--sub)}
+.search input{min-width:0}
+.search input::-webkit-search-cancel-button,.search input::-webkit-search-decoration{-webkit-appearance:none;display:none}
+.search .x{display:none;width:20px;height:20px;border-radius:10px;background:var(--sub);color:var(--card);font-size:13px;line-height:20px;text-align:center;margin-right:8px}
+.search.has .x{display:block}
+.empty{color:var(--sub);text-align:center;padding:60px 20px;font-size:17px}
+.placeholder{color:var(--sub);text-align:center;font-size:15px;padding:10px 30px 40px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* =====================================================================
+   아이콘 바꾸기: icons/ 폴더의 같은 이름 PNG 파일을 교체하면 됩니다.
+   (예: icons/wifi.png) 다른 경로를 쓰려면 아래 ICON_PATH 를 수정하세요.
+   ===================================================================== */
+const ICON_PATH = name => `icons/${name}.png`;
+
+/* ---------------- 상태 (토글 값은 기기에 저장됨) ---------------- */
+const DEFAULTS = {
+  airplane:false, wifi:true, wifiNet:null, bt:true, cellData:true, wifiAssist:true, hotspot:false, maxCompat:false,
+  batteryPct:true, lowPower:false, appearance:'light', autoAppear:false, brightness:62, trueTone:true, raiseWake:true,
+  boldText:false, silent:false, volume:55, volButtons:true, lockSound:true, sysHaptics:true, focusShare:true,
+  fidUnlock:true, fidStore:true, fidWallet:true, fidAutofill:true, fidOther:true, maskFid:false,
+  grid:false, level:false, mirror:true, ccInApps:true, standby:true, standbyNight:true, siriLock:false, siriType:false,
+  sosHold:true, sos5:false, crash:true, devDark:false, previews:true, location:true, appTracking:false,
+  airdrop:true, handoff:true, autoUpdate:true, screenDistance:false, ndrop:true, icloudPhotos:true, icloudDrive:true,
+  gcOn:true, doubleClick:true, appsAuto:true, devMode:true
+};
+let S;
+try{ S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('iosSettings')||'{}')); }catch(e){ S = {...DEFAULTS}; }
+const save = () => { try{ localStorage.setItem('iosSettings', JSON.stringify(S)); }catch(e){} };
+
+/* ---------------- 작은 SVG들 ---------------- */
+const SVG = {
+  chev:`<svg class="chev" viewBox="0 0 8 14"><path d="M1.2 1.2 6.8 7l-5.6 5.8" fill="none" stroke="var(--chev)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  back:`<svg viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="var(--text)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  check:`<svg class="check" viewBox="0 0 16 16"><path d="M2 8.6 6.2 12.6 14 3.6" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  leadCheck:`<svg class="lead-check" viewBox="0 0 16 16"><path d="M2 8.6 6.2 12.6 14 3.6" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  info:`<svg class="info" viewBox="0 0 22 22"><circle cx="11" cy="11" r="9.6" fill="none" stroke="var(--blue)" stroke-width="1.6"/><circle cx="11" cy="6.6" r="1.3" fill="var(--blue)"/><path d="M11 9.6v6.6" stroke="var(--blue)" stroke-width="1.9" stroke-linecap="round"/></svg>`,
+  lock:`<svg class="lock" viewBox="0 0 11 14"><rect x="0.5" y="6" width="10" height="7.5" rx="1.6" fill="var(--text)"/><path d="M2.6 6.5V4.3a2.9 2.9 0 0 1 5.8 0v2.2" fill="none" stroke="var(--text)" stroke-width="1.5"/></svg>`,
+  wifi:`<svg class="wf" viewBox="0 0 17 13"><path d="M8.5 12.6 6.1 10a3.4 3.4 0 0 1 4.8 0z" fill="var(--text)"/><path d="M3.6 7.4a7 7 0 0 1 9.8 0l-1.4 1.5a5 5 0 0 0-7 0z" fill="var(--text)"/><path d="M1 4.6a10.6 10.6 0 0 1 15 0l-1.4 1.5a8.6 8.6 0 0 0-12.2 0z" fill="var(--text)"/></svg>`,
+  radio:`<svg viewBox="0 0 12 10"><path d="M1.2 5.2 4.4 8.2 10.8 1.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  sunS:`<svg width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><g stroke="var(--sub)" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg>`,
+  sunL:`<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><g stroke="var(--sub)" stroke-width="2" stroke-linecap="round"><path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></g></svg>`,
+  volS:`<svg width="16" height="16" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/></svg>`,
+  volL:`<svg width="24" height="24" viewBox="0 0 24 24"><path d="M2 9h4l5-4v14l-5-4H2z"/><path d="M15 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round"/></svg>`,
+  mag:`<svg width="20" height="20" viewBox="0 0 20 20"><circle cx="8.3" cy="8.3" r="6.3" fill="none" stroke="var(--text)" stroke-width="2.3"/><path d="m13 13 5.2 5.2" stroke="var(--text)" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+  mic:`<svg width="16" height="24" viewBox="0 0 16 24"><rect x="4" y="1.2" width="8" height="13.5" rx="4" fill="none" stroke="var(--text)" stroke-width="2"/><path d="M1.2 10.6a6.8 6.8 0 0 0 13.6 0M8 17.6v4.6" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round"/></svg>`
+};
+
+/* ---------------- 화면 정의 ----------------
+   row 종류:
+   { label, icon, to, detail }      → 누르면 다음 화면으로 이동 (to 가 없으면 빈 화면)
+   { label, icon, toggle:'키' }     → 켜고 끄는 스위치 (기능 없음, 값만 저장)
+   { label, kind:'action' }         → 파란 글씨 버튼 (아무 동작 없음)
+*/
+const onoff = k => S[k] ? '켬' : '끔';
+const NETS = ['Home_5G','iptime','KT_WiFi_2G','Cafe_Guest','U+Net7F3A'];
+
+const PAGES = {
+  root:{ title:'설정', root:true, groups:()=>[
+    {rows:[{acct:true, label:'이름', sub:'Apple 계정, iCloud 등', to:'account'}]},
+    {rows:[
+      {label:'에어플레인 모드', icon:'airplane', toggle:'airplane'},
+      {label:'Wi-Fi', icon:'wifi', to:'wifi', detail:()=> S.wifi ? (S.wifiNet||'연결되지 않음') : '끔'},
+      {label:'Bluetooth', icon:'bluetooth', to:'bluetooth', detail:()=>onoff('bt')},
+      {label:'셀룰러', icon:'cellular', to:'cellular'},
+      {label:'개인용 핫스팟', icon:'hotspot', to:'hotspot'},
+      {label:'배터리', icon:'battery', to:'battery'},
+    ]},
+    {rows:[
+      {label:'일반', icon:'general', to:'general'},
+      {label:'손쉬운 사용', icon:'accessibility', to:'accessibility'},
+      {label:'검색', icon:'search', to:'searchset'},
+      {label:'동작 버튼', icon:'action', to:'action'},
+      {label:'디스플레이 및 밝기', icon:'display', to:'display'},
+      {label:'배경화면', icon:'wallpaper', to:'wallpaper'},
+      {label:'스탠바이', icon:'standby', to:'standby'},
+      {label:'제어 센터', icon:'controlcenter', to:'controlcenter'},
+      {label:'카메라', icon:'camera', to:'camera'},
+      {label:'홈 화면 및 앱 보관함', icon:'homescreen', to:'homescreen'},
+      {label:'화면 모드', icon:'displaymode', to:'displaymode'},
+      {label:'Siri', icon:'siri', to:'siri'},
+    ]},
+    {rows:[
+      {label:'알림', icon:'notifications', to:'notifications'},
+      {label:'사운드 및 햅틱', icon:'sounds', to:'sounds'},
+      {label:'집중 모드', icon:'focus', to:'focus'},
+      {label:'스크린 타임', icon:'screentime', to:'screentime'},
+    ]},
+    {rows:[
+      {label:'Face ID 및 암호', icon:'faceid', to:'faceid'},
+      {label:'긴급 구조 요청', icon:'sos', to:'sos'},
+      {label:'개인정보 보호 및 보안', icon:'privacy', to:'privacy'},
+    ]},
+    {rows:[
+      {label:'지갑 및 Apple Pay', icon:'wallet', to:'wallet'},
+      {label:'Game Center', icon:'gamecenter', to:'gamecenter'},
+      {label:'iCloud', icon:'icloud', to:'icloud'},
+    ]},
+    {rows:[{label:'앱', icon:'apps', to:'apps'}]},
+    {rows:[{label:'개발자', icon:'developer', to:'developer'}]},
+  ]},
+
+  account:{ title:'Apple 계정', groups:()=>[
+    {rows:[{label:'개인 정보'},{label:'로그인 및 보안'},{label:'결제 및 배송'},{label:'구독'}]},
+    {rows:[{label:'iCloud', icon:'icloud', to:'icloud', detail:'5GB'},{label:'나의 찾기'},{label:'가족 공유'}]},
+    {rows:[{label:'로그아웃', kind:'danger', center:true}]},
+  ]},
+
+  wifi:{ title:'Wi-Fi', hero:['wifi','Wi-Fi','Wi-Fi 네트워크에 연결하고, 저장된 네트워크와 자동 연결 방식을 관리합니다.'], groups:()=>{
+    const g=[{rows:[{label:'Wi-Fi', toggle:'wifi', rerender:true}, ...(S.wifi&&S.wifiNet?[{label:S.wifiNet, net:S.wifiNet, connected:true}]:[])]}];
+    if(S.wifi) g.push({header:'네트워크', rows:NETS.filter(n=>n!==S.wifiNet).map((n,i)=>({label:n, net:n, locked:i!==3}))},
+      {rows:[{label:'네트워크 연결 요청', detail:'알림'},{label:'핫스팟 자동 연결', detail:'연결 요청'}],
+       footer:'알려진 네트워크가 없을 때 근처의 개인용 핫스팟을 자동으로 찾도록 허용합니다.'});
+    return g; }},
+
+  bluetooth:{ title:'Bluetooth', hero:['bluetooth','Bluetooth','AirPods, Apple Watch 등 근처의 액세서리에 연결합니다.'], groups:()=>{
+    const g=[{rows:[{label:'Bluetooth', toggle:'bt', rerender:true}]}];
+    if(S.bt) g.push({header:'나의 기기', rows:[{label:'AirPods Pro', detail:'연결 안 됨', info:true},{label:'Apple Watch', detail:'연결됨', info:true}]},
+      {header:'기타 기기', rows:[]});
+    return g; }},
+
+  cellular:{ title:'셀룰러', groups:()=>[
+    {rows:[{label:'셀룰러 데이터', toggle:'cellData'},{label:'셀룰러 데이터 옵션', detail:'로밍 끔'},
+           {label:'개인용 핫스팟', to:'hotspot', detail:()=>onoff('hotspot')}]},
+    {header:'SIM', rows:[{label:'통신사', detail:'5G'},{label:'SIM PIN'}]},
+    {rows:[{label:'Wi-Fi 지원', toggle:'wifiAssist'}], footer:'Wi-Fi 연결 상태가 좋지 않을 때 셀룰러 데이터를 자동으로 사용합니다.'},
+  ]},
+
+  hotspot:{ title:'개인용 핫스팟', hero:['hotspot','개인용 핫스팟','이 iPhone의 인터넷 연결을 다른 기기와 공유합니다.'], groups:()=>[
+    {rows:[{label:'다른 사람의 연결 허용', toggle:'hotspot'},{label:'Wi-Fi 암호', detail:'••••••••'}]},
+    {rows:[{label:'호환성 최대화', toggle:'maxCompat'}], footer:'일부 기기와의 호환성을 높이지만 인터넷 성능이 낮아질 수 있습니다.'},
+  ]},
+
+  battery:{ title:'배터리', groups:()=>[
+    {rows:[{label:'배터리 잔량', toggle:'batteryPct'},{label:'저전력 모드', toggle:'lowPower'}],
+     footer:'저전력 모드는 iPhone을 완전히 충전할 수 있을 때까지 백그라운드 활동을 일시적으로 줄입니다.'},
+    {rows:[{label:'배터리 성능 상태 및 충전'}]},
+  ]},
+
+  general:{ title:'일반', hero:['general','일반','iPhone의 전반적인 설정과 기본 기능을 관리합니다.'], groups:()=>[
+    {rows:[{label:'정보'},{label:'소프트웨어 업데이트', to:'swupdate'}]},
+    {rows:[{label:'AirDrop'},{label:'AirPlay 및 연속성'}]},
+    {rows:[{label:'자동 완성 및 암호'},{label:'날짜 및 시간'},{label:'사전'},{label:'키보드'},{label:'언어 및 지역'}]},
+    {rows:[{label:'VPN 및 기기 관리'}]},
+    {rows:[{label:'전송 또는 iPhone 재설정'}]},
+    {rows:[{label:'시스템 종료', kind:'action'}]},
+  ]},
+  swupdate:{ title:'소프트웨어 업데이트', groups:()=>[
+    {rows:[{label:'자동 업데이트', detail:()=>onoff('autoUpdate'), to:'autoupdate'}]},
+    {rows:[{label:'iOS가 최신 버전입니다', kind:'plain', center:true}]},
+  ]},
+  autoupdate:{ title:'자동 업데이트', groups:()=>[
+    {rows:[{label:'iOS 업데이트 설치', toggle:'autoUpdate'}]},
+  ]},
+
+  accessibility:{ title:'손쉬운 사용', hero:['accessibility','손쉬운 사용','시각, 신체, 청각 등 필요에 맞게 iPhone을 조정합니다.'], groups:()=>[
+    {header:'시각', rows:[{label:'VoiceOver', detail:'끔'},{label:'확대/축소', detail:'끔'},{label:'디스플레이 및 텍스트 크기'},{label:'동작'}]},
+    {header:'신체 및 동작', rows:[{label:'터치'},{label:'Face ID 및 주시'},{label:'측면 버튼'}]},
+    {header:'청각', rows:[{label:'보청기 기기'},{label:'자막'}]},
+  ]},
+
+  display:{ title:'디스플레이 및 밝기', groups:()=>[
+    {header:'화면 모양', appearance:true, rows:[{label:'자동', toggle:'autoAppear'}]},
+    {header:'밝기', slider:'brightness', icons:['sunS','sunL'], rows:[{label:'True Tone', toggle:'trueTone'}],
+     footer:'주변 조명 환경에 따라 iPhone 디스플레이를 자동으로 조절하여 다양한 환경에서 일관된 색상을 표시합니다.'},
+    {rows:[{label:'Night Shift', detail:'끔'}]},
+    {rows:[{label:'자동 잠금', detail:'30초'},{label:'들어서 깨우기', toggle:'raiseWake'}]},
+    {header:'디스플레이', rows:[{label:'텍스트 크기'},{label:'볼드체 텍스트', toggle:'boldText'}]},
+  ]},
+
+  sounds:{ title:'사운드 및 햅틱', hero:['sounds','사운드 및 햅틱','벨소리, 알림음, 진동과 시스템 햅틱을 설정합니다.'], groups:()=>[
+    {rows:[{label:'무음 모드', toggle:'silent'}]},
+    {header:'벨소리 및 알림 음량', slider:'volume', icons:['volS','volL'], rows:[{label:'버튼으로 변경', toggle:'volButtons'}]},
+    {rows:[{label:'벨소리', detail:'오프닝'},{label:'문자 수신음', detail:'노트'},{label:'새로운 음성 메일', detail:'트라이톤'},{label:'캘린더 알림', detail:'차임'}]},
+    {rows:[{label:'키보드 피드백', detail:'사운드'},{label:'잠금 사운드', toggle:'lockSound'}]},
+    {rows:[{label:'시스템 햅틱', toggle:'sysHaptics'}], footer:'시스템 제어 및 상호 작용에 대한 햅틱을 재생합니다.'},
+  ]},
+
+  notifications:{ title:'알림', hero:['notifications','알림','앱 알림이 표시되는 방식과 시점을 관리합니다.'], groups:()=>[
+    {rows:[{label:'표시 형태', detail:'스택'},{label:'예약 요약', detail:'끔'}]},
+    {rows:[{label:'미리보기 보기', detail:'항상'},{label:'화면 공유', detail:'알림 끔'}]},
+    {rows:[{label:'Siri'}]},
+  ]},
+
+  focus:{ title:'집중 모드', hero:['focus','집중 모드','알림을 줄이고 지금 하는 일에 집중할 수 있도록 도와줍니다.'], groups:()=>[
+    {rows:[{label:'방해금지 모드'},{label:'개인 시간'},{label:'수면'},{label:'업무'}]},
+    {rows:[{label:'기기 간 공유', toggle:'focusShare'}], footer:'이 기기에서 집중 모드를 켜면 같은 계정의 다른 기기에서도 켜집니다.'},
+    {rows:[{label:'집중 모드 상태', detail:'켬'}]},
+  ]},
+
+  screentime:{ title:'스크린 타임', hero:['screentime','스크린 타임','기기 사용 시간을 확인하고 제한을 설정합니다.'], groups:()=>[
+    {rows:[{label:'앱 및 웹 사이트 활동', detail:'끔'}]},
+    {header:'제한', rows:[{label:'화면과의 거리', toggle:'screenDistance'}]},
+  ]},
+
+  faceid:{ title:'Face ID 및 암호', groups:()=>[
+    {header:'Face ID 사용 대상:', rows:[{label:'iPhone 잠금 해제', toggle:'fidUnlock'},{label:'iTunes 및 App Store', toggle:'fidStore'},
+      {label:'지갑 및 Apple Pay', toggle:'fidWallet'},{label:'암호 자동 완성', toggle:'fidAutofill'},{label:'기타 앱', detail:'5개 앱'}]},
+    {rows:[{label:'마스크 착용 시 Face ID', toggle:'maskFid'}]},
+    {rows:[{label:'다른 외모 설정', kind:'action'},{label:'Face ID 재설정', kind:'danger'}]},
+    {rows:[{label:'암호 끄기', kind:'action'},{label:'암호 변경', kind:'action'}]},
+  ]},
+
+  sos:{ title:'긴급 구조 요청', groups:()=>[
+    {rows:[{label:'길게 누르고 놓아 전화 걸기', toggle:'sosHold'},{label:'5번 눌러 전화 걸기', toggle:'sos5'}]},
+    {header:'충돌 감지', rows:[{label:'심각한 충돌 후 전화 걸기', toggle:'crash'}]},
+  ]},
+
+  privacy:{ title:'개인정보 보호 및 보안', hero:['privacy','개인정보 보호 및 보안','앱이 접근할 수 있는 데이터와 기기 보안을 관리합니다.'], groups:()=>[
+    {rows:[{label:'위치 서비스', detail:()=>onoff('location'), to:'location'},{label:'추적'}]},
+    {rows:[{label:'캘린더'},{label:'연락처'},{label:'사진'},{label:'미리 알림'},{label:'블루투스'},{label:'카메라'},{label:'마이크'}]},
+  ]},
+  location:{ title:'위치 서비스', groups:()=>[
+    {rows:[{label:'위치 서비스', toggle:'location'}]},
+  ]},
+
+  standby:{ title:'스탠바이', hero:['standby','스탠바이','충전 중 iPhone을 가로로 두면 시계, 사진, 위젯을 크게 보여줍니다.'], groups:()=>[
+    {rows:[{label:'스탠바이', toggle:'standby'}]},
+    {header:'디스플레이', rows:[{label:'야간 모드', toggle:'standbyNight'}]},
+  ]},
+  controlcenter:{ title:'제어 센터', hero:['controlcenter','제어 센터','자주 쓰는 제어 항목에 빠르게 접근합니다.'], groups:()=>[
+    {rows:[{label:'앱 내에서 접근', toggle:'ccInApps'}]},
+  ]},
+  camera:{ title:'카메라', groups:()=>[
+    {rows:[{label:'포맷'},{label:'비디오 녹화', detail:'1080p, 30fps'},{label:'슬로 모션 녹화', detail:'1080p, 240fps'},{label:'설정 유지'}]},
+    {header:'구성', rows:[{label:'격자', toggle:'grid'},{label:'수평', toggle:'level'},{label:'전면 카메라 미러링', toggle:'mirror'}]},
+  ]},
+  siri:{ title:'Siri', groups:()=>[
+    {rows:[{label:'Siri에게 말하기', detail:'"Siri야"'},{label:'잠겨 있을 때 Siri 허용', toggle:'siriLock'}]},
+    {rows:[{label:'Siri에게 입력하기', toggle:'siriType'}]},
+  ]},
+  developer:{ title:'개발자', groups:()=>[
+    {header:'디스플레이', rows:[{label:'다크 모드', toggle:'devDark'}]},
+    {rows:[{label:'개발자 모드', toggle:'devMode'}]},
+  ]},
+  icloud:{ title:'iCloud', groups:()=>[
+    {header:'iCloud를 사용하는 앱', rows:[{label:'사진', toggle:'icloudPhotos'},{label:'iCloud Drive', toggle:'icloudDrive'}]},
+  ]},
+  gamecenter:{ title:'Game Center', groups:()=>[
+    {rows:[{label:'Game Center', toggle:'gcOn'}]},
+  ]},
+  wallet:{ title:'지갑 및 Apple Pay', groups:()=>[
+    {rows:[{label:'측면 버튼 이중 클릭', toggle:'doubleClick'}]},
+  ]},
+  apps:{ title:'앱', groups:()=>[
+    {rows:[{label:'App Store'},{label:'Safari'},{label:'메시지'},{label:'사진'},{label:'메일'}]},
+  ]},
+};
+
+/* ---------------- 렌더링 ---------------- */
+const el = (html) => { const t=document.createElement('template'); t.innerHTML=html.trim(); return t.content.firstElementChild; };
+const val = v => typeof v==='function' ? v() : v;
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function rowEl(r, page){
+  if(r.acct){
+    const n=el(`<div class="row acct tap"><div class="av">${esc(r.label.slice(0,1))}</div><div class="lbl">${esc(r.label)}<small>${esc(r.sub)}</small></div>${SVG.chev}</div>`);
+    n.onclick=()=>push(r.to, r.label);
+    return n;
+  }
+  const icon = r.icon ? `<img class="ic" src="${ICON_PATH(r.icon)}" alt="">` : '';
+  const n = el(`<div class="row ${r.icon?'':'noicon'}"></div>`);
+  if(r.kind==='action') n.classList.add('action','tap');
+  if(r.kind==='danger') n.classList.add('danger','tap');
+  if(r.center) n.classList.add('center');
+  if(r.toggle){
+    n.innerHTML = `${icon}<div class="lbl">${esc(r.label)}</div><button class="sw ${S[r.toggle]?'on':''}" role="switch" aria-checked="${!!S[r.toggle]}"><i></i></button>`;
+    const sw=n.querySelector('.sw');
+    bindSwitch(sw, () => {
+      S[r.toggle]=!S[r.toggle]; save();
+      sw.classList.toggle('on',S[r.toggle]); sw.setAttribute('aria-checked',S[r.toggle]);
+      if(r.rerender) setTimeout(()=>refresh(page),180);
+    });
+    n.onclick = e => { if(!e.target.closest('.sw')) sw.click(); };
+    return n;
+  }
+  if(r.net){
+    n.classList.add('tap');
+    n.innerHTML = `${r.connected?SVG.leadCheck:''}<div class="lbl">${esc(r.label)}</div>${r.connected||r.locked?SVG.lock:''}${SVG.wifi}${SVG.info}`;
+    if(!r.connected) n.onclick=()=>{ S.wifiNet=r.net; save(); flash(n); setTimeout(()=>refresh(page),200); };
+    return n;
+  }
+  if(r.kind==='action'||r.kind==='danger'||r.kind==='plain'){
+    n.innerHTML = `${icon}<div class="lbl">${esc(r.label)}</div>`;
+    return n;
+  }
+  const d = val(r.detail);
+  n.classList.add('tap');
+  n.innerHTML = `${icon}<div class="lbl">${esc(r.label)}</div>${d!=null?`<div class="dt">${esc(d)}</div>`:''}${r.info?SVG.info:SVG.chev}`;
+  if(!r.info) n.onclick=()=>push(r.to, r.label, r.icon);
+  return n;
+}
+
+function flash(n){ n.classList.add('hl'); setTimeout(()=>n.classList.remove('hl'),250); }
+
+function bindSwitch(sw, onToggle){
+  let down=false;
+  const start=e=>{ down=true; sw.classList.add('press'); };
+  const end=e=>{ if(!down) return; down=false; sw.classList.remove('press'); };
+  sw.addEventListener('pointerdown',start);
+  sw.addEventListener('pointerup',end);
+  sw.addEventListener('pointerleave',end);
+  sw.addEventListener('pointercancel',end);
+  sw.addEventListener('click',e=>{ e.stopPropagation(); onToggle(); });
+}
+
+function appearanceEl(page){
+  const opt=(k,name,cls)=>`<div class="opt" data-k="${k}"><div class="phone ${cls}"><div>9:41</div></div><div class="name">${name}</div><div class="radio ${S.appearance===k?'on':''}">${SVG.radio}</div></div>`;
+  const n=el(`<div class="appear">${opt('light','라이트','l')}${opt('dark','다크','d')}</div>`);
+  n.querySelectorAll('.opt').forEach(o=>o.onclick=()=>{ S.appearance=o.dataset.k; save(); applyTheme(); refresh(page); });
+  return n;
+}
+
+function sliderEl(key, icons){
+  const n=el(`<div class="slider-row">${SVG[icons[0]]}<input type="range" min="0" max="100" value="${S[key]}">${SVG[icons[1]]}</div>`);
+  const inp=n.querySelector('input');
+  const set=()=>inp.style.setProperty('--p',inp.value+'%');
+  set();
+  inp.oninput=()=>{ S[key]=+inp.value; set(); save(); };
+  return n;
+}
+
+function buildContent(id, sc, page){
+  const def = PAGES[id];
+  sc.innerHTML='';
+  if(def && def.root) sc.appendChild(el(`<div class="large">${esc(def.title)}</div>`));
+  const hero = def ? def.hero : null;
+  if(hero) sc.appendChild(el(`<div class="hero"><img src="${ICON_PATH(hero[0])}" alt=""><h2>${esc(hero[1])}</h2><p>${esc(hero[2])}</p></div>`));
+  if(!def){
+    const ic = page.dataset.icon;
+    sc.appendChild(el(`<div class="hero">${ic?`<img src="${ICON_PATH(ic)}" alt="">`:''}<h2>${esc(page.dataset.title)}</h2><p>이 화면은 모양만 있는 빈 화면입니다.</p></div>`));
+    return;
+  }
+  for(const g of def.groups()){
+    if(g.header) sc.appendChild(el(`<div class="group-h">${esc(g.header)}</div>`));
+    if(!g.rows.length && !g.appearance && !g.slider) continue;
+    const box=el(`<div class="group ${g.footer?'with-f':''}"></div>`);
+    if(g.appearance) box.appendChild(appearanceEl(page));
+    if(g.slider) box.appendChild(sliderEl(g.slider, g.icons));
+    g.rows.forEach(r=>box.appendChild(rowEl(r,page)));
+    sc.appendChild(box);
+    if(g.footer) sc.appendChild(el(`<div class="group-f">${esc(g.footer)}</div>`));
+  }
+}
+
+function makePage(id, title, icon){
+  const def = PAGES[id];
+  const t = def ? def.title : (title||'');
+  const p = el(`<div class="page ${def&&def.root?'root':''}">
+    <div class="scroller"></div>
+    <div class="hdr"><div class="blur"></div><div class="title">${esc(t)}</div></div></div>`);
+  p.dataset.id=id||''; p.dataset.title=t; if(icon) p.dataset.icon=icon;
+  const sc=p.querySelector('.scroller'), hdr=p.querySelector('.hdr');
+  if(!(def&&def.root)){
+    const b=el(`<div class="back" role="button" aria-label="뒤로">${SVG.back}</div>`);
+    b.onclick=()=>pop();
+    hdr.appendChild(b);
+  }
+  const onScroll=()=>{
+    const y=sc.scrollTop;
+    hdr.classList.toggle('scrolled', def&&def.root ? y>34 : y>4);
+  };
+  sc.addEventListener('scroll',onScroll,{passive:true});
+  buildContent(id, sc, p);
+  if(def&&def.root) addSearch(p, sc);
+  return p;
+}
+
+function refresh(page){
+  const sc=page.querySelector('.scroller'); const y=sc.scrollTop;
+  if(page.classList.contains('root') && page._q){ renderSearch(page, sc, page._q); }
+  else buildContent(page.dataset.id, sc, page);
+  sc.scrollTop=y;
+}
+
+/* ---------------- 검색 ---------------- */
+function allRows(){
+  const out=[];
+  const walk=(id,path,seen)=>{
+    if(seen.has(id)||!PAGES[id]) return; seen.add(id);
+    for(const g of PAGES[id].groups()) for(const r of g.rows){
+      if(r.acct||r.net) continue;
+      out.push({r, path, page:id});
+      if(r.to) walk(r.to, path.concat(r.label), seen);
+    }
+  };
+  walk('root',[],new Set());
+  return out;
+}
+function renderSearch(page, sc, q){
+  sc.innerHTML='';
+  const ql=q.toLowerCase();
+  const hits=allRows().filter(x=>x.r.label.toLowerCase().includes(ql));
+  if(!hits.length){ sc.appendChild(el(`<div class="empty">'${esc(q)}'에 대한 결과 없음</div>`)); return; }
+  sc.appendChild(el(`<div class="group-h big">설정</div>`));
+  const box=el(`<div class="group"></div>`);
+  hits.slice(0,40).forEach(h=>{
+    const r={...h.r};
+    const n=rowEl(r,page);
+    if(h.path.length){ const l=n.querySelector('.lbl'); if(l) l.insertAdjacentHTML('beforeend',`<small>${esc(h.path.join(' > '))}</small>`); }
+    if(!r.toggle && !r.kind){ n.onclick=()=>push(r.to||null, r.label, r.icon); }
+    box.appendChild(n);
+  });
+  sc.appendChild(box);
+}
+function addSearch(page, sc){
+  const s=el(`<div class="search">${SVG.mag}<input type="search" placeholder="검색" enterkeyhint="search" autocomplete="off"><div class="x">✕</div>${SVG.mic}</div>`);
+  const inp=s.querySelector('input');
+  inp.oninput=()=>{
+    page._q=inp.value.trim(); s.classList.toggle('has',!!inp.value);
+    if(page._q) renderSearch(page, sc, page._q); else buildContent('root', sc, page);
+    sc.scrollTop=0;
+  };
+  s.querySelector('.x').onclick=()=>{ inp.value=''; inp.oninput(); inp.blur(); };
+  s.onclick=e=>{ if(e.target===s) inp.focus(); };
+  page.appendChild(s);
+}
+
+/* ---------------- 내비게이션 ---------------- */
+const app=document.getElementById('app');
+const stack=[];
+const EASE='cubic-bezier(.32,.72,0,1)', DUR=480;
+const W=()=>app.clientWidth;
+
+function setX(p,x,anim){ p.style.transition = anim ? `transform ${DUR}ms ${EASE}` : 'none'; p.style.transform = `translate3d(${x}px,0,0)`; }
+
+function push(id, title, icon){
+  if(busy) return;
+  const prev=stack[stack.length-1];
+  const p=makePage(id, title, icon);
+  p.classList.add('shadow');
+  setX(p,W(),false); app.appendChild(p); stack.push(p);
+  p.offsetWidth;
+  busy=true;
+  setX(p,0,true); setX(prev,-W()*0.3,true);
+  setTimeout(()=>{ busy=false; prev.style.visibility='hidden'; },DUR);
+}
+let busy=false;
+function pop(){
+  if(stack.length<2||busy) return;
+  const cur=stack.pop(), prev=stack[stack.length-1];
+  prev.style.visibility='';
+  refresh(prev);
+  busy=true;
+  setX(cur,W(),true); setX(prev,0,true);
+  setTimeout(()=>{ cur.remove(); busy=false; },DUR);
+}
+
+/* 왼쪽 가장자리에서 밀어서 뒤로 가기 */
+let sw=null;
+app.addEventListener('touchstart',e=>{
+  if(stack.length<2||busy) return;
+  const t=e.touches[0];
+  if(t.clientX>28) return;
+  const cur=stack[stack.length-1], prev=stack[stack.length-2];
+  prev.style.visibility='';
+  sw={x0:t.clientX, y0:t.clientY, cur, prev, dx:0, t0:Date.now(), lock:null};
+},{passive:true});
+app.addEventListener('touchmove',e=>{
+  if(!sw) return;
+  const t=e.touches[0]; const dx=t.clientX-sw.x0, dy=t.clientY-sw.y0;
+  if(sw.lock===null){ if(Math.abs(dx)<6&&Math.abs(dy)<6) return; sw.lock=Math.abs(dx)>Math.abs(dy); }
+  if(!sw.lock){ sw=null; return; }
+  e.preventDefault();
+  sw.dx=Math.max(0,dx);
+  setX(sw.cur,sw.dx,false); setX(sw.prev,-W()*0.3*(1-sw.dx/W()),false);
+},{passive:false});
+app.addEventListener('touchend',()=>{
+  if(!sw) return;
+  const v=sw.dx/Math.max(1,Date.now()-sw.t0);
+  const {cur,prev}=sw;
+  if(sw.dx>W()*0.4||(v>0.5&&sw.dx>30)){ pop(); }
+  else if(sw.lock){ setX(cur,0,true); setX(prev,-W()*0.3,true); setTimeout(()=>{ if(stack[stack.length-1]===cur) prev.style.visibility='hidden'; },DUR); }
+  else prev.style.visibility='hidden';
+  sw=null;
+});
+
+/* ---------------- 테마 ---------------- */
+function applyTheme(){
+  const t=S.appearance;
+  document.documentElement.dataset.theme=t;
+  document.querySelector('meta[name=theme-color]').content = t==='dark' ? '#000000' : '#F2F2F7';
+}
+
+document.addEventListener('touchstart',()=>{},{passive:true}); // iOS에서 :active 강조 활성화
+applyTheme();
+const root=makePage('root');
+app.appendChild(root); stack.push(root);
+</script>
+</body>
+</html>
