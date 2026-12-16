@@ -13,13 +13,13 @@
 <style>
 :root{
   --bg:#F2F2F7; --card:#FFFFFF; --text:#000; --sub:#8A8A8E; --sep:rgba(60,60,67,.17);
-  --chev:#BDBDC2; --sub2:#6E6E73; --hl:#D1D1D6; --blue:#007AFF; --green:#34C759; --red:#FF3B30;
+  --chev:#BDBDC2; --sub2:#6E6E73; --segbg:#E3E3E8; --gridc:#E5E5EA; --hl:#D1D1D6; --blue:#007AFF; --green:#34C759; --red:#FF3B30;
   --sw-off:#C5C5C6; --track:#E3E3E8; --glass:rgba(255,255,255,.72); --glass-b:rgba(0,0,0,.07);
   --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
 }
 html[data-theme=dark]{
   --bg:#000; --card:#1C1C1E; --text:#fff; --sub:#8D8D93; --sep:rgba(84,84,88,.6);
-  --chev:#5A5A5F; --sub2:#98989F; --hl:#3A3A3C; --blue:#0A84FF; --green:#30D158; --red:#FF453A;
+  --chev:#5A5A5F; --sub2:#98989F; --segbg:#2C2C2E; --gridc:#38383A; --hl:#3A3A3C; --blue:#0A84FF; --green:#30D158; --red:#FF453A;
   --sw-off:#39393D; --track:#39393D; --glass:rgba(44,44,46,.7); --glass-b:rgba(255,255,255,.1);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
@@ -106,10 +106,73 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic
 [data-to]{cursor:pointer}
 
 /* ---------- 앱 활동 ---------- */
-.page.has-sub .scroller{padding-top:calc(var(--safe-t) + 112px)}
-.page.has-sub .hdr{height:calc(var(--safe-t) + 112px)}
-.page.has-sub .hdr .blur{opacity:1}
-.subbar{position:absolute;left:0;right:0;top:calc(var(--safe-t) + 56px);height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 46px;pointer-events:auto}
+.page.has-sub .hdr .blur{transition:opacity .2s, bottom .2s}
+.page.has-sub.sub-on .hdr{height:calc(var(--safe-t) + 112px)}
+.subbar{position:absolute;left:0;right:0;top:calc(var(--safe-t) + 56px);height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 46px;
+  pointer-events:none;opacity:0;transition:opacity .2s}
+.page.sub-on .subbar{opacity:1;pointer-events:auto}
+/* 주/일 선택 */
+.seg{position:relative;display:flex;margin:8px 36px 34px;height:34px;border-radius:17px;background:var(--segbg);padding:2px}
+.seg .th{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:15px;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12);transition:transform .3s cubic-bezier(.3,1.2,.5,1)}
+.seg .th.r{transform:translateX(100%)}
+.seg .sb{position:relative;flex:1;display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer}
+.seg4{margin:8px 16px 26px}
+.seg4 .sb{border-radius:15px;font-size:14px}
+.seg4 .sb.on{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12);font-weight:600}
+.group-h.lg{font-size:17px;padding:0 32px 10px}
+.group-h.hrow{display:flex;justify-content:space-between;align-items:baseline;padding-right:28px}
+.group-h .catlink{color:var(--blue);font-size:19px;font-weight:600;cursor:pointer}
+.stx{padding:18px 20px 0}
+.stx .cap2{font-size:17px;color:var(--sub)}
+.bigrow{display:flex;align-items:flex-end;justify-content:space-between;margin:2px 0 14px}
+.big2{font-size:36px;font-weight:500;letter-spacing:-.6px;position:relative}
+.big2 .rdot{position:absolute;right:-14px;top:6px;width:10px;height:10px;border-radius:5px;background:var(--red)}
+.cmp{display:flex;align-items:center;gap:6px;font-size:17px;color:var(--sub);margin-bottom:6px}
+.cmp svg{width:16px;height:16px}
+.bc{position:relative;margin:4px 40px 30px 0}
+.bc .hl{position:absolute;left:0;right:0;border-top:1px solid var(--gridc)}
+.bc .vl{position:absolute;top:0;bottom:-26px;border-left:1px dashed var(--gridc)}
+.bc .yl{position:absolute;left:calc(100% + 10px);font-size:13px;color:var(--sub);transform:translateY(-50%);white-space:nowrap}
+.bc .avg{position:absolute;left:0;right:-6px;border-top:1.5px dashed var(--green)}
+.bc .bar{position:absolute;bottom:0;display:flex;flex-direction:column-reverse;border-radius:3px 3px 0 0;overflow:hidden}
+.bc .bar i{display:block;flex:none}
+.bc .xl{position:absolute;top:100%;margin-top:6px;font-size:13px;color:var(--sub);white-space:nowrap}
+.cats{display:flex;justify-content:space-between;margin:4px 0 14px}
+.cats > div{min-width:0}
+.cats .cn{font-size:17px}
+.cats .cv{font-size:17px;margin-top:2px}
+.totrow{display:flex;justify-content:space-between;border-top:.5px solid var(--sep);padding:15px 0 17px;font-size:17px}
+.totrow .tv{color:var(--sub)}
+.stamp2{font-size:15px;color:var(--sub);padding:0 32px;margin:-24px 0 30px}
+.stats{display:flex;gap:60px;margin:6px 0 16px}
+.stats .sl{font-size:15px;color:var(--sub)}
+.stats .sv{font-size:17px;margin-top:2px}
+.subh{font-size:17px;color:var(--sub);padding-bottom:6px;border-bottom:.5px solid var(--sep)}
+.inlist{margin:0 -20px}
+.inlist .row{padding-left:20px}
+.ubar.teal i{background:#5BC0CF}
+.ubar.noti i{position:relative;overflow:visible}
+.ubar.noti i::after{content:"";position:absolute;right:-5px;top:-2px;width:11px;height:11px;border-radius:6px;background:var(--red)}
+.ubar.noti span{margin-left:6px}
+.ic.catic{border-radius:7.5px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:5px;flex:none;margin-right:10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 32px 10px;font-size:13px;color:var(--sub2)}
+.legend span{display:flex;align-items:center}
+.legend .dot{margin-right:5px;width:8px;height:8px}
+.tf.md{flex:none;width:64px}
+.tf.xs{flex:none;width:44px;margin-left:8px;text-align:center;padding:10px 0;color:var(--text)}
+.row.hrrow .lbl{flex:1}
+.row.trow .lbl{flex:1}
+.row.trow .tf{margin-left:6px;text-align:center;color:var(--text)}
+.row.trow.th{min-height:36px}
+.row.trow.th span{width:64px;margin-left:6px;text-align:center;font-size:12px;color:var(--sub)}
+.appbig .ic{width:72px;height:72px;border-radius:17px;font-size:32px;margin:0 0 10px}
+.appbig .ic.letter{border-radius:50%}
+.icgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;width:100%}
+.icgrid .icopt{display:flex;justify-content:center;padding:4px;border-radius:12px;cursor:pointer}
+.icgrid .icopt.on{background:var(--hl)}
+.icgrid .ic{margin:0;width:36px;height:36px;border-radius:9px}
+.icgrid .ic.letter{border-radius:50%}
 .dnav{width:28px;height:28px;border-radius:14px;background:#C7C7CC;display:flex;align-items:center;justify-content:center}
 .dnav.on{background:var(--blue);cursor:pointer}
 .dnav svg{width:9px;height:14px}
@@ -273,12 +336,7 @@ const DEFAULTS = {
   sosHold:true, sos5:false, crash:true, devDark:false, previews:true, location:true, appTracking:false,
   airdrop:true, handoff:true, autoUpdate:true, screenDistance:false, ndrop:true, icloudPhotos:true, icloudDrive:true,
   gcOn:true, doubleClick:true, appsAuto:true, devMode:true, focusShare2:true,
-  name:'이름', battPct:78, battLast:100, battLastTime:'(오늘) 오전 8:10', battHealth:'정상',
-  st:[10,30,25,355,0,0,0],   // 스크린 타임: 일~토, 분 단위
-  apps:[ // 앱 및 웹사이트 활동 (오늘). i: icons/apps/ 아래 아이콘 이름, 없으면 글자 원
-    {n:'YouTube',i:'youtube',m:52},{n:'Safari',i:'safari',m:21},{n:'Claude',i:'claude',m:11},{n:'카카오맵',i:'kakaomap',m:6},
-    {n:'카카오톡',i:'kakaotalk',m:4},{n:'티머니GO',i:'tmoney',m:4},{n:'github.com',m:3},{n:'Spotify',i:'spotify',m:3},
-    {n:'App Store',i:'appstore',m:2},{n:'사진',i:'photos',m:2},{n:'dbsxo1.github.io',m:2},{n:'설정',i:'settings',m:1}]
+  name:'이름', battPct:78, battLast:100, battLastTime:'(오늘) 오전 8:10', battHealth:'정상'
 };
 let S;
 try{ S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('iosSettings')||'{}')); }catch(e){ S = {...DEFAULTS}; }
@@ -357,7 +415,6 @@ function initials(name){
   const w=name.split(/\s+/); return (w[0][0]+(w[1]?w[1][0]:'')).toUpperCase();
 }
 const hm = m => { m=Math.round(m); const h=Math.floor(m/60), r=m%60; return h ? (r ? `${h}시간 ${r}분` : `${h}시간`) : `${r}분`; };
-function stAvg(){ const used=S.st.filter(v=>v>0); return used.length ? used.reduce((a,b)=>a+b,0)/used.length : 0; }
 
 const PAGES = {
   root:{ title:'설정', root:true, groups:()=>[
@@ -526,8 +583,8 @@ const PAGES = {
   ]},
 
   screentime:{ title:'스크린 타임', groups:()=>[
-    {header:'이 iPhone', custom:()=>`<div class="stcard" data-to="stedit"><div class="cap">일일 평균</div><div class="big">${hm(stAvg())}</div>
-      ${chartHTML(S.st.map(m=>m/60),['일','월','화','수','목','금','토'],stAvg()/60,'#2FB3D3',true)}</div>`,
+    {header:()=>`${S.name||'이름'}의 iPhone`, custom:()=>`<div class="stcard" data-to="activity"><div class="cap">일일 평균</div><div class="big">${hm(weekAvg(0,dayTotal))}</div>
+      ${chartHTML(wk(0).days.map((d,i)=>isFuture(0,i)?0:dayTotal(d)/60),['일','월','화','수','목','금','토'],weekAvg(0,dayTotal)/60,'#2FB3D3',true)}</div>`,
       rows:[{label:'앱 및 웹사이트 활동 모두 보기', to:'activity'}]},
     {stamp:()=>`오늘 ${nowLabel()}에 업데이트됨`},
     {header:'사용 시간 제한', rows:[
@@ -543,17 +600,12 @@ const PAGES = {
     {rows:[{label:'모든 기기에서 공유', toggle:'focusShare2'}], footer:'iCloud에 로그인된 어떤 기기에서든 이 옵션을 활성화하여 스크린 타임 설정을 동기화할 수 있습니다.'},
     {rows:[{label:'가족에 대한 스크린 타임 설정', kind:'action'}], footer:'가족 공유를 설정하여 가족의 기기에서 스크린 타임을 사용할 수 있습니다.'},
     {rows:[{label:'앱 및 웹사이트 활동 끄기', kind:'danger'}], footer:'앱 및 웹사이트 활동을 끄면 실시간 리포트, 다운타임, 앱 시간 제한 및 \'항상 허용\' 설정이 비활성화됩니다.'},
-    {rows:[{label:'스크린 타임 기록 편집', kind:'action', to:'stedit'}]},
-  ]},
-  stedit:{ title:'스크린 타임 기록 편집', groups:()=>[
-    {header:'요일별 사용 시간', rows:['일','월','화','수','목','금','토'].map((d,i)=>({label:d+'요일', hm:i}))},
-    {stampLive:true},
-    {rows:[{label:'모두 0으로', kind:'danger', act:()=>{S.st=[0,0,0,0,0,0,0];}},
-           {label:'기본값으로 되돌리기', kind:'action', act:()=>{S.st=DEFAULTS.st.slice();}}],
-     footer:'일일 평균은 0이 아닌 요일의 평균으로 자동 계산됩니다.'},
+    {rows:[{label:'스크린 타임 데이터 편집', kind:'action', to:'stdata'}]},
   ]},
   activity:{ title:()=>`${S.name||'이름'}의 iPhone`, navRight:'기기', subbar:true, render:renderActivity },
-  activityedit:{ title:'활동 기록 편집', render:renderActivityEdit },
+  stdata:{ title:'스크린 타임 데이터 편집', render:renderStData },
+  stday:{ title:'요일 편집', render:renderStDay },
+  stapp:{ title:'앱 편집', render:renderStApp },
   distance:{ title:'화면 주시 거리', groups:()=>[
     {rows:[{label:'화면 주시 거리', toggle:'screenDistance'}], footer:'iPhone을 너무 가까이에서 보고 있으면 알려줍니다.'},
   ]},
@@ -704,99 +756,411 @@ function rowEl(r, page){
   return n;
 }
 
-/* ---------------- 앱 및 웹사이트 활동 ---------------- */
-const APP_ICONS = ['youtube','safari','claude','kakaomap','kakaotalk','tmoney','spotify','appstore','photos','settings'];
-const appIcon = a => a.i ? `<img class="ic" src="${ICON_PATH('apps/'+a.i)}" alt="">` : `<div class="ic letter">${esc((a.n||'?').trim().charAt(0).toUpperCase())}</div>`;
+/* ================================================================
+   스크린 타임 데이터 (주/일, 카테고리, 시간대, 화면 깨우기, 알림, 앱별)
+   모든 값은 '스크린 타임 데이터 편집'에서 직접 바꿀 수 있고 기기에 저장됩니다.
+   ================================================================ */
+const CAT_COLORS = ['#3B82F6','#5BC0CF','#F0923F','#D1D1D6'];   // 엔터테인먼트, 게임, 소셜 미디어, 기타
+const DAYS = '일월화수목금토';
+const MAX_WEEKS = 4;                                             // 이번 주 + 지난 3주
+const APP_ICONS = ['brawlstars','instagram','webtoon','youtube','coupang','safari','claude','kakaomap','kakaotalk','messages',
+                   'claudeduet','tmoney','spotify','appstore','photos','settings'];
+const pad2 = n => String(n).padStart(2,'0');
+const dkey = d => `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
 const todayIdx = () => new Date().getDay();
-const appsSum = () => S.apps.reduce((t,a)=>t+(+a.m||0),0);
-function syncToday(){ S.st=S.st.slice(); S.st[todayIdx()]=Math.min(1440,appsSum()); }
-function appsForOffset(off){
-  if(!off) return S.apps.filter(a=>a.m>0).slice().sort((a,b)=>b.m-a.m);
-  const day=(todayIdx()-off+7)%7, total=S.st[day]||0, sum=appsSum();
-  if(!sum||!total) return [];
-  return S.apps.map(a=>({...a, m:Math.round(a.m*total/sum)})).filter(a=>a.m>0).sort((a,b)=>b.m-a.m);
+function weekStart(off){ const d=new Date(); const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()-d.getDay()-7*off); return x; }
+function dateOf(off, di){ const x=weekStart(off); x.setDate(x.getDate()+di); return x; }
+const emptyDay = () => ({h:Array.from({length:24},()=>[0,0,0,0]), p:0, a:0});
+const emptyWeek = () => ({days:Array.from({length:7},emptyDay), apps:{}});
+const catName = c => c<3 ? (S.sd.cats[c]||['엔터테인먼트','게임','소셜 미디어'][c]) : '기타';
+
+/* 기본 예시 데이터 (보내주신 스크린샷 값을 바탕으로 만든 예시) */
+function defaultSD(){
+  const apps=[
+    {id:1,n:'브롤스타즈',i:'brawlstars',c:1},{id:2,n:'Instagram',i:'instagram',c:2},{id:3,n:'네이버 웹툰',i:'webtoon',c:0},
+    {id:4,n:'YouTube',i:'youtube',c:0},{id:5,n:'쿠팡',i:'coupang',c:3},{id:6,n:'Safari',i:'safari',c:3},{id:7,n:'Claude',i:'claude',c:3},
+    {id:8,n:'카카오맵',i:'kakaomap',c:3},{id:9,n:'카카오톡',i:'kakaotalk',c:2},{id:10,n:'티머니GO',i:'tmoney',c:3},
+    {id:11,n:'github.com',c:3},{id:12,n:'Spotify',i:'spotify',c:0},{id:13,n:'App Store',i:'appstore',c:3},{id:14,n:'사진',i:'photos',c:3},
+    {id:15,n:'dbsxo1.github.io',c:3},{id:16,n:'설정',i:'settings',c:3},{id:17,n:'메시지',i:'messages',c:2},{id:18,n:'Claude Duet',i:'claudeduet',c:3}];
+  const w=emptyWeek();
+  const set=(di,hr,c,m)=>{ w.days[di].h[hr][c]=m; };
+  // 일요일
+  set(0,22,2,5); set(0,22,3,6);
+  // 월요일
+  set(1,20,3,25); set(1,21,3,22);
+  // 화요일
+  set(2,19,2,5); set(2,19,3,15); set(2,20,3,13);
+  // 수요일 (시간대별: [엔터, 게임, 소셜, 기타])
+  const wed={8:[0,0,1,8],9:[48,0,0,3],10:[32,0,0,5],11:[0,0,9,9],12:[0,14,30,15],13:[1,57,2,0],14:[21,8,27,2],15:[8,21,0,24],16:[1,0,4,4]};
+  for(const hr in wed) w.days[3].h[hr]=wed[hr].slice();
+  [6,15,12,47].forEach((v,i)=>w.days[i].p=v);
+  [21,20,14,38].forEach((v,i)=>w.days[i].a=v);
+  const z=()=>[0,0,0,0,0,0,0];
+  const st=(m,p,a)=>({m,p,a});
+  const on3=v=>{ const r=z(); r[3]=v; return r; };
+  const mins={1:99,2:69,3:56,4:52,5:27,6:21,7:11,8:6,9:4,10:4,11:3,12:3,13:2,14:2,15:2,16:1};
+  for(const id in mins) w.apps[id]=st(on3(mins[id]),z(),z());
+  w.apps[5].p=[1,2,1,5,0,0,0]; w.apps[2].p=[1,2,1,3,0,0,0]; w.apps[9].p=[2,2,1,2,0,0,0]; w.apps[7].p=[0,1,1,4,0,0,0];
+  w.apps[9].a=[8,9,6,15,0,0,0];
+  w.apps[17]=st(z(),z(),[3,2,2,4,0,0,0]);
+  w.apps[7].a=[1,1,2,4,0,0,0];
+  w.apps[18]=st(z(),z(),[1,1,1,3,0,0,0]);
+  const last=emptyWeek();
+  [14,16,15,18,15,17,15].forEach((v,i)=>last.days[i].a=v);
+  return {cats:['엔터테인먼트','게임','소셜 미디어'], apps, nextId:19, weeks:{[dkey(weekStart(0))]:w, [dkey(weekStart(1))]:last}};
 }
-function dateLabel(off){
-  const d=new Date(); d.setDate(d.getDate()-off);
-  const md=`${d.getMonth()+1}월 ${d.getDate()}일`;
-  return off===0 ? `오늘, ${md}` : off===1 ? `어제, ${md}` : `${'일월화수목금토'[d.getDay()]}요일, ${md}`;
+DEFAULTS.sd = defaultSD();
+if(!S.sd) S.sd = JSON.parse(JSON.stringify(DEFAULTS.sd));
+
+function wk(off, create){
+  const k=dkey(weekStart(off));
+  if(!S.sd.weeks[k]){ if(!create) return emptyWeek(); S.sd.weeks[k]=emptyWeek(); }
+  return S.sd.weeks[k];
 }
+const elapsed = off => off===0 ? todayIdx()+1 : 7;               // 평균을 낼 날 수
+const isFuture = (off,di) => off===0 && di>todayIdx();
+const dayCats = d => [0,1,2,3].map(c=>d.h.reduce((t,h)=>t+(+h[c]||0),0));
+const dayTotal = d => dayCats(d).reduce((a,b)=>a+b,0);
+const appStat = (w,id) => w.apps[id] || {m:[0,0,0,0,0,0,0],p:[0,0,0,0,0,0,0],a:[0,0,0,0,0,0,0]};
+const sumTo = (arr,n) => arr.slice(0,n).reduce((a,b)=>a+(+b||0),0);
+function weekAvg(off, f){ const w=wk(off), n=elapsed(off); return n ? sumTo(w.days.map(f), n)/n : 0; }
+const appIcon = a => a.i ? `<img class="ic" src="${ICON_PATH('apps/'+a.i)}" alt="">` : `<div class="ic letter">${esc((a.n||'?').trim().charAt(0).toUpperCase())}</div>`;
+const md = d => `${d.getMonth()+1}월 ${d.getDate()}일`;
+function dayLabel(off, di){
+  const d=dateOf(off,di), back=off*7+todayIdx()-di;
+  return back===0 ? `오늘, ${md(d)}` : back===1 ? `어제, ${md(d)}` : `${DAYS[di]}요일, ${md(d)}`;
+}
+function weekLabel(off){
+  if(off===0) return '이번 주'; if(off===1) return '지난주';
+  const a=weekStart(off), b=dateOf(off,6); return `${md(a)}~${md(b)}`;
+}
+function niceMax(v, steps){ for(const s of steps) if(v<=s) return s; const p=Math.pow(10,Math.floor(Math.log10(v))); return Math.ceil(v/p)*p; }
+
+/* ---------- 그래프 ---------- */
+function barChart(o){
+  // o: {cols, h, max, yTop, yMid, avg, avgColor, bars:[[ [v,color],... ]], barW, vlines:[fractions], xl:[[frac,text]], ylAvgColor}
+  const ln = [0,.25,.5,.75,1].map(f=>`<div class="hl" style="top:${f*100}%"></div>`).join('');
+  const vl = (o.vlines||[]).map(f=>`<div class="vl" style="left:${f*100}%"></div>`).join('');
+  const yl = `<div class="yl" style="top:0">${o.yTop}</div>${o.yMid?`<div class="yl" style="top:50%">${o.yMid}</div>`:''}<div class="yl" style="top:100%">0</div>`;
+  const avg = o.avg>0 ? `<div class="avg" style="bottom:${Math.min(1,o.avg/o.max)*100}%;border-color:${o.avgColor}"></div>
+     <div class="yl" style="top:${(1-Math.min(1,o.avg/o.max))*100}%;color:${o.avgColor}">평균</div>` : '';
+  const colW=100/o.cols;
+  const bars = o.bars.map((segs,i)=>{
+    const tot=segs.reduce((t,s)=>t+s[0],0); if(!tot) return '';
+    const inner=segs.filter(s=>s[0]>0).map(s=>`<i style="height:${s[0]/o.max*o.h}px;background:${s[1]}"></i>`).join('');
+    return `<div class="bar" style="left:calc(${(i+.5)*colW}% - ${o.barW/2}px);width:${o.barW}px">${inner}</div>`;
+  }).join('');
+  const xl = (o.xl||[]).map(([f,t])=>`<div class="xl" style="left:calc(${f*100}% + 6px)">${t}</div>`).join('');
+  return `<div class="bc" style="height:${o.h}px">${ln}${vl}${yl}${avg}${bars}${xl}</div>`;
+}
+const weekVlines = [0,1,2,3,4,5,6,7].map(i=>i/7);
+const weekXl = [...DAYS].map((d,i)=>[i/7,d]);
+function weekUsageChart(off, mode, di){
+  const w=wk(off), avg=weekAvg(off,dayTotal);
+  const tots=w.days.map(dayTotal);
+  const max=Math.max(360, Math.ceil(Math.max(...tots)/180)*180);
+  const bars=w.days.map((d,i)=>{
+    if(isFuture(off,i)) return [];
+    if(mode==='day' && i!==di) return [[dayTotal(d),'#D1D1D6']];
+    return dayCats(d).map((v,c)=>[v,CAT_COLORS[c]]);
+  });
+  return barChart({cols:7,h:90,max,yTop:`${max/60}시간`,yMid:`${max/120}시간`,avg,avgColor:mode==='day'?'#8E8E93':'var(--green)',
+    bars,barW:20,vlines:weekVlines,xl:weekXl});
+}
+function hourChart(d){
+  const bars=d.h.map(h=>h.map((v,c)=>[+v||0,CAT_COLORS[c]]));
+  return barChart({cols:24,h:90,max:60,yTop:'60분',yMid:'30분',avg:0,bars,barW:7,vlines:[0,.25,.5,.75,1],
+    xl:[[0,'오전 12시'],[.25,'오전 6시'],[.5,'오후 12시'],[.75,'오후 6시']]});
+}
+function countChart(off, mode, di, key, color){
+  const w=wk(off), vals=w.days.map(d=>+d[key]||0), avg=weekAvg(off,d=>+d[key]||0);
+  const max=niceMax(Math.max(10,...vals),[10,20,25,40,50,60,80,100,150,200,250,300,400,500]);
+  const bars=vals.map((v,i)=> isFuture(off,i)?[]:[[v, mode==='day'&&i!==di?'#D1D1D6':color]]);
+  return barChart({cols:7,h:62,max,yTop:String(max),avg,avgColor:mode==='day'?'#8E8E93':'var(--green)',bars,barW:20,vlines:weekVlines,xl:weekXl});
+}
+function cmpHTML(cur, prev){
+  if(!(prev>0)) return '';
+  const pct=Math.round((cur-prev)/prev*100), up=pct>=0;
+  return `<div class="cmp"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#8E8E93"/><path d="M10 15V6M6 9.5 10 5.5l4 4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" ${up?'':'transform="rotate(180 10 10)"'}/></svg>지난주 대비 ${Math.abs(pct)}%</div>`;
+}
+
+/* ---------- 앱 및 웹사이트 활동 화면 ---------- */
 function renderActivity(sc, page){
-  const off = page._off||0;
-  const bar = page.querySelector('.subbar');
+  const mode=page._mode||'week', off=page._wo||0, di=page._dd??todayIdx();
+  page._more=page._more||{};
+  const w=wk(off), n=elapsed(off);
+  const pick=(arr)=> mode==='week' ? sumTo(arr,n) : (+arr[di]||0);
+
+  // 머리말 날짜 막대
+  const bar=page.querySelector('.subbar');
+  const canBack = mode==='week' ? off<MAX_WEEKS-1 : !(off===MAX_WEEKS-1 && di===0);
+  const canFwd = mode==='week' ? off>0 : !(off===0 && di===todayIdx());
   if(bar){
-    const canBack = off < todayIdx();   // 이번 주 일요일까지
-    bar.innerHTML = `<div class="dnav ${canBack?'on':''}" data-d="1"><svg viewBox="0 0 12 20"><path d="M9 3 3 10l6 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-      <div class="dlabel">${esc(dateLabel(off))}</div>
-      <div class="dnav ${off>0?'on':''}" data-d="-1"><svg viewBox="0 0 12 20"><path d="M3 3l6 7-6 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
-    bar.querySelectorAll('.dnav.on').forEach(b=>b.onclick=()=>{ page._off=off+(+b.dataset.d); page._more=false; renderActivity(sc,page); sc.scrollTop=0; });
+    bar.innerHTML=`<div class="dnav ${canBack?'on':''}" data-d="-1"><svg viewBox="0 0 12 20"><path d="M9 3 3 10l6 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="dlabel">${esc(mode==='week'?weekLabel(off):dayLabel(off,di))}</div>
+      <div class="dnav ${canFwd?'on':''}" data-d="1"><svg viewBox="0 0 12 20"><path d="M3 3l6 7-6 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
+    bar.querySelectorAll('.dnav.on').forEach(b=>b.onclick=()=>move(+b.dataset.d));
   }
-  sc.innerHTML='';
-  const list = appsForOffset(off);
-  const total = list.reduce((t,a)=>t+a.m,0);
-  const tc = el(`<div class="group" style="cursor:pointer"><div class="stcard" style="padding-bottom:14px"><div class="cap">총 사용 시간</div><div class="big" style="margin-bottom:0">${hm(total)}</div></div></div>`);
-  tc.onclick=()=>push('activityedit');
-  sc.appendChild(tc);
-  sc.appendChild(el(`<div class="group-h">가장 많이 사용함</div>`));
-  const box = el(`<div class="group"></div>`);
-  if(!list.length) box.appendChild(el(`<div class="row noicon"><div class="lbl" style="color:var(--sub)">사용 기록 없음</div></div>`));
-  const max = Math.max(1, ...list.map(a=>a.m));
-  const shown = page._more ? list : list.slice(0,12);
-  shown.forEach(a=>{
-    const n = el(`<div class="row tap app">${appIcon(a)}<div class="lbl">${esc(a.n)}<div class="ubar"><i style="width:${Math.max(6, a.m/max*105)}px"></i><span>${esc(hm(a.m))}</span></div></div>${SVG.chev}</div>`);
-    n.onclick=()=>push(null, a.n, null);
-    box.appendChild(n);
+  function move(dir){ // dir -1 = 과거, +1 = 최근
+    if(mode==='week'){ page._wo=off-dir; }
+    else { let o=off, d=di+dir; if(d<0){ o++; d=6; } if(d>6){ o--; d=0; } page._wo=o; page._dd=d; }
+    page._more={}; renderActivity(sc,page);
+  }
+  page._move=(dir)=>{ if(dir<0?canBack:canFwd) move(dir); };
+
+  const day=w.days[di];
+  // 스크린 타임 카드
+  const cats = mode==='week' ? [0,1,2].map(c=>sumTo(w.days.map(d=>dayCats(d)[c]),n)) : dayCats(day).slice(0,3);
+  const catCols = [0,1,2].map(c=>({c,v:cats[c]})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v)
+    .map(x=>`<div><div class="cn" style="color:${CAT_COLORS[x.c]}">${esc(catName(x.c))}</div><div class="cv">${hm(x.v)}</div></div>`).join('');
+  const useVal = mode==='week' ? weekAvg(off,dayTotal) : dayTotal(day);
+  const useCmp = mode==='week' ? cmpHTML(useVal, weekAvg(off+1,dayTotal)) : '';
+  const cap = mode==='week' ? '일일 평균' : dayLabel(off,di);
+  const total = sumTo(w.days.map(dayTotal),n);
+
+  // 앱 목록
+  const apps = S.sd.apps.map(a=>({a, s:appStat(w,a.id)}));
+  const useList = apps.map(x=>({a:x.a, v:pick(x.s.m)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  const pickList = apps.map(x=>({a:x.a, v:pick(x.s.p)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  const notiList = apps.map(x=>({a:x.a, v:pick(x.s.a)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  const catList = [0,1,2,3].map(c=>({c, v: mode==='week' ? sumTo(w.days.map(d=>dayCats(d)[c]),n) : dayCats(day)[c]})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+
+  const rowsHTML=(list,kind,limit)=>{
+    if(!list.length) return `<div class="row noicon"><div class="lbl" style="color:var(--sub)">기록 없음</div></div>`;
+    const max=Math.max(...list.map(x=>x.v));
+    const shown = page._more[kind] ? list : list.slice(0,limit);
+    let h=shown.map(x=>{
+      let barW, lab, cls='';
+      if(kind==='use'){ barW=Math.min(2*x.v,182); lab=hm(x.v); }
+      else if(kind==='pick'){ barW=Math.max(8,x.v/max*198); lab=`${x.v}번`; cls='teal'; }
+      else { barW=Math.max(8,x.v/max*168); lab=`${x.v}개`; cls='noti'; }
+      const icon = x.a ? appIcon(x.a) : `<div class="ic catic" style="background:${CAT_COLORS[x.c]}"></div>`;
+      const name = x.a ? x.a.n : catName(x.c);
+      return `<div class="row tap app" data-n="${esc(name)}">${icon}<div class="lbl">${esc(name)}<div class="ubar ${cls}"><i style="width:${barW}px"></i><span>${lab}</span></div></div>${SVG.chev}</div>`;
+    }).join('');
+    if(list.length>limit && !page._more[kind]) h+=`<div class="row noicon tap action more" data-k="${kind}"><div class="lbl">더 보기</div></div>`;
+    return h;
+  };
+
+  const pickVal = mode==='week' ? Math.round(weekAvg(off,d=>+d.p||0)) : (+day.p||0);
+  const notiVal = mode==='week' ? Math.round(weekAvg(off,d=>+d.a||0)) : (+day.a||0);
+  const pickTot = sumTo(w.days.map(d=>+d.p||0),n);
+  let best=-1, bestV=-1; w.days.forEach((d,i)=>{ if(!isFuture(off,i) && (+d.p||0)>bestV){ bestV=+d.p||0; best=i; } });
+  const stamp = off===0 && (mode==='week'||di===todayIdx()) ? `<div class="stamp2">오늘 ${nowLabel()}에 업데이트됨</div>` : '<div style="height:22px"></div>';
+
+  sc.innerHTML = `
+    <div class="seg"><div class="th ${mode==='day'?'r':''}"></div><div class="sb ${mode==='week'?'on':''}" data-m="week">주</div><div class="sb ${mode==='day'?'on':''}" data-m="day">일</div></div>
+    <div class="group-h lg">스크린 타임</div>
+    <div class="group stx swipe">
+      <div class="cap2">${esc(cap)}</div>
+      <div class="bigrow"><div class="big2">${hm(useVal)}</div>${useCmp}</div>
+      ${weekUsageChart(off,mode,di)}
+      ${mode==='day'?hourChart(day):''}
+      ${catCols?`<div class="cats">${catCols}</div>`:''}
+      ${mode==='week'?`<div class="totrow"><span>총 스크린 타임</span><span class="tv">${hm(total)}</span></div>`:'<div style="height:16px"></div>'}
+    </div>
+    ${stamp}
+    <div class="group-h lg hrow"><span>최다 사용</span><a class="catlink">${page._catView?'앱 보기':'카테고리 보기'}</a></div>
+    <div class="group">${page._catView ? rowsHTML(catList.map(x=>({c:x.c,v:x.v})),'use',12) : rowsHTML(useList,'use',12)}</div>
+    <div class="group-h lg">화면 깨우기</div>
+    <div class="group stx swipe">
+      <div class="cap2">${esc(cap)}</div>
+      <div class="bigrow"><div class="big2">${pickVal}번</div>${mode==='week'?cmpHTML(weekAvg(off,d=>+d.p||0),weekAvg(off+1,d=>+d.p||0)):''}</div>
+      ${countChart(off,mode,di,'p','#5BC0CF')}
+      ${mode==='week'?`<div class="stats"><div><div class="sl">최다 기록</div><div class="sv">${best>=0?`${DAYS[best]}요일: ${bestV}번`:'-'}</div></div><div><div class="sl">총 화면 깨우기</div><div class="sv">${pickTot}번</div></div></div>`:''}
+      <div class="subh">화면을 깨운 후 처음 사용한 앱</div>
+      <div class="inlist">${rowsHTML(pickList,'pick',4)}</div>
+    </div>
+    <div class="group-h lg">알림</div>
+    <div class="group stx swipe">
+      <div class="cap2">${esc(cap)}</div>
+      <div class="bigrow"><div class="big2">${notiVal}개<i class="rdot"></i></div>${mode==='week'?cmpHTML(weekAvg(off,d=>+d.a||0),weekAvg(off+1,d=>+d.a||0)):''}</div>
+      ${countChart(off,mode,di,'a','#EB4E4A')}
+      <div class="inlist" style="margin-top:6px">${rowsHTML(notiList,'noti',4)}</div>
+    </div>
+    <div class="group"><div class="row noicon tap action edit"><div class="lbl">스크린 타임 데이터 편집</div></div></div>`;
+
+  sc.querySelectorAll('.seg .sb').forEach(b=>b.onclick=()=>{
+    if(b.dataset.m===mode) return;
+    page._mode=b.dataset.m; page._wo=0; page._dd=todayIdx(); page._more={}; renderActivity(sc,page);
   });
-  if(list.length>12 && !page._more){
-    const more=el(`<div class="row noicon tap action"><div class="lbl">더 보기</div></div>`);
-    more.onclick=()=>{ page._more=true; renderActivity(sc,page); };
-    box.appendChild(more);
-  }
-  sc.appendChild(box);
-  if(off===0){
-    const e=el(`<div class="group"><div class="row noicon tap action"><div class="lbl">활동 기록 편집</div></div></div>`);
-    e.onclick=()=>push('activityedit');
-    sc.appendChild(e);
-  } else sc.appendChild(el(`<div class="group-f">지난 날짜의 앱별 시간은 '스크린 타임 기록 편집'의 해당 요일 값에 맞춰 오늘 비율로 나눠 표시됩니다.</div>`));
+  sc.querySelector('.catlink').onclick=()=>{ page._catView=!page._catView; renderActivity(sc,page); };
+  sc.querySelectorAll('.more').forEach(m=>m.onclick=()=>{ page._more[m.dataset.k]=true; renderActivity(sc,page); });
+  sc.querySelectorAll('.row.app').forEach(r=>r.onclick=()=>push(null, r.dataset.n));
+  sc.querySelector('.edit').onclick=()=>{ ED.wo=off; push('stdata'); };
+  // 그래프 카드를 옆으로 밀어 기간 이동
+  sc.querySelectorAll('.swipe').forEach(card=>{
+    let x0=null,y0=0;
+    card.addEventListener('touchstart',e=>{ x0=e.touches[0].clientX; y0=e.touches[0].clientY; },{passive:true});
+    card.addEventListener('touchend',e=>{
+      if(x0==null) return; const t=e.changedTouches[0], dx=t.clientX-x0, dy=t.clientY-y0; x0=null;
+      if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy)*1.5) page._move(dx>0?-1:1);
+    },{passive:true});
+  });
 }
-function renderActivityEdit(sc, page){
+
+/* ---------- 편집 화면들 ---------- */
+const ED = {wo:0, di:0, app:null};
+function numInput(v, onChange, opt={}){
+  const i=el(`<input class="tf ${opt.cls||'sm'}" type="number" inputmode="numeric" pattern="[0-9]*" value="${v}">`);
+  i.oninput=()=>{ const x=Math.max(opt.min??0, Math.min(opt.max??99999, Math.round(+i.value||0))); onChange(x, i); save(); };
+  i.onblur=()=>{ if(opt.get) i.value=opt.get(); };
+  i.onkeydown=e=>{ if(e.key==='Enter') i.blur(); };
+  return i;
+}
+function section(sc, header, rows, footer){
+  if(header) sc.appendChild(el(`<div class="group-h">${header}</div>`));
+  const g=el(`<div class="group ${footer?'with-f':''}"></div>`); rows.forEach(r=>g.appendChild(r)); sc.appendChild(g);
+  if(footer) sc.appendChild(el(`<div class="group-f">${esc(footer)}</div>`));
+  return g;
+}
+function navRow(html, onclick, detail){
+  const r=el(`<div class="row tap noicon">${html}${detail!=null?`<div class="dt">${esc(detail)}</div>`:''}${SVG.chev}</div>`);
+  r.onclick=onclick; return r;
+}
+function actRow(label, cls, fn){ const r=el(`<div class="row noicon tap ${cls}"><div class="lbl">${esc(label)}</div></div>`); r.onclick=fn; return r; }
+
+function renderStData(sc, page){
   sc.innerHTML='';
-  sc.appendChild(el(`<div class="group-h">오늘 사용한 앱</div>`));
-  const box=el(`<div class="group"></div>`);
-  S.apps.forEach((a,idx)=>{
-    const n=el(`<div class="row inp appedit"><div class="del" role="button" aria-label="삭제"></div><div class="icbtn">${appIcon(a)}</div>
-      <input class="tf full nm" type="text" value="${esc(a.n)}" placeholder="앱 이름">
-      <input class="tf sm mm" type="number" inputmode="numeric" pattern="[0-9]*" value="${a.m}"><span class="sfx">분</span></div>`);
-    const [nm,mm]=n.querySelectorAll('input');
-    nm.oninput=()=>{ S.apps[idx].n=nm.value; save(); if(!a.i) n.querySelector('.icbtn').innerHTML=appIcon(S.apps[idx]); };
-    mm.oninput=()=>{ S.apps[idx].m=Math.max(0,Math.min(1440,Math.round(+mm.value||0))); syncToday(); save(); updSum(); };
-    mm.onblur=()=>{ mm.value=S.apps[idx].m; };
-    [nm,mm].forEach(x=>x.onkeydown=e=>{ if(e.key==='Enter') x.blur(); });
-    n.querySelector('.icbtn').onclick=()=>{   // 아이콘 바꾸기: 누를 때마다 다음 아이콘 → 마지막은 글자 원
-      const cur=APP_ICONS.indexOf(S.apps[idx].i); const nx=cur+1;
-      if(nx>=APP_ICONS.length) delete S.apps[idx].i; else S.apps[idx].i=APP_ICONS[nx];
-      save(); n.querySelector('.icbtn').innerHTML=appIcon(S.apps[idx]);
-    };
-    n.querySelector('.del').onclick=()=>{ S.apps.splice(idx,1); syncToday(); save(); renderActivityEdit(sc,page); };
-    box.appendChild(n);
+  const chips=el(`<div class="seg seg4">${[0,1,2,3].map(o=>`<div class="sb ${ED.wo===o?'on':''}" data-o="${o}">${o===0?'이번 주':o===1?'지난주':o+'주 전'}</div>`).join('')}</div>`);
+  chips.querySelectorAll('.sb').forEach(b=>b.onclick=()=>{ ED.wo=+b.dataset.o; renderStData(sc,page); });
+  sc.appendChild(chips);
+  const w=wk(ED.wo);
+  section(sc, `요일별 (${md(weekStart(ED.wo))}~${md(dateOf(ED.wo,6))})`, [...DAYS].map((d,i)=>{
+    const day=w.days[i];
+    return navRow(`<div class="lbl">${d}요일${isFuture(ED.wo,i)?' <span style="color:var(--sub);font-size:13px">(아직 안 옴)</span>':''}<small>${hm(dayTotal(day))} · 깨우기 ${day.p||0}번 · 알림 ${day.a||0}개</small></div>`,
+      ()=>{ ED.di=i; push('stday'); });
+  }), '아직 오지 않은 요일의 값은 그래프에 나오지 않습니다.');
+  const n=7;
+  section(sc, '앱 및 웹사이트', [
+    ...S.sd.apps.map(a=>{ const s=appStat(w,a.id);
+      const r=el(`<div class="row tap">${appIcon(a)}<div class="lbl">${esc(a.n||'(이름 없음)')}<small>${hm(sumTo(s.m,n))} · 처음 사용 ${sumTo(s.p,n)}번 · 알림 ${sumTo(s.a,n)}개 · ${esc(catName(a.c))}</small></div>${SVG.chev}</div>`);
+      r.onclick=()=>{ ED.app=a.id; push('stapp'); }; return r; }),
+    actRow('+ 앱 추가','action',()=>{ const id=S.sd.nextId++; S.sd.apps.push({id,n:'',c:3}); save(); ED.app=id; push('stapp'); })
+  ], '앱 시간은 목록과 막대에만 쓰이고, 위쪽 스크린 타임 그래프는 요일별 화면의 시간대 값으로 그려집니다.');
+  section(sc, '카테고리 이름', [0,1,2].map(c=>{
+    const r=el(`<div class="row inp"><i class="dot" style="background:${CAT_COLORS[c]}"></i></div>`);
+    const i=el(`<input class="tf full" type="text" value="${esc(S.sd.cats[c])}">`);
+    i.oninput=()=>{ S.sd.cats[c]=i.value; save(); }; r.appendChild(i); return r;
+  }));
+  section(sc, null, [
+    actRow('이 주 데이터 모두 지우기','danger',()=>{ if(confirm('이 주의 모든 기록을 지울까요?')){ delete S.sd.weeks[dkey(weekStart(ED.wo))]; save(); renderStData(sc,page); } }),
+    actRow('기본 예시 데이터로 되돌리기','action',()=>{ if(confirm('모든 스크린 타임 데이터를 기본 예시로 되돌릴까요?')){ S.sd=defaultSD(); save(); renderStData(sc,page); } }),
+  ]);
+}
+
+const DIST = [0,0,0,0,0,0,0,1,2,3,3,3,4,4,4,4,4,4,5,5,6,6,4,2];   // 자동 분배용 시간대 가중치
+function setCatTotal(day, c, total){
+  const cur=day.h.reduce((t,h)=>t+(+h[c]||0),0);
+  const weights = cur>0 ? day.h.map(h=>+h[c]||0) : DIST;
+  const wsum=weights.reduce((a,b)=>a+b,0);
+  let vals=weights.map(x=>Math.floor(total*x/wsum)), rest=total-vals.reduce((a,b)=>a+b,0);
+  const order=weights.map((x,i)=>[x,i]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+  for(let k=0; rest>0 && k<2000; k++){ const i=order[k%order.length]; if(weights[i]>0){ vals[i]++; rest--; } }
+  // 한 시간에 60분을 넘지 않게: 넘치는 만큼 다른 시간으로
+  for(let i=0;i<24;i++){
+    const others=day.h[i].reduce((t,v,cc)=>cc===c?t:t+(+v||0),0);
+    const room=Math.max(0,60-others);
+    if(vals[i]>room){ let over=vals[i]-room; vals[i]=room;
+      for(let j=0;j<24&&over>0;j++){ const oj=day.h[j].reduce((t,v,cc)=>cc===c?t:t+(+v||0),0); const r=Math.max(0,60-oj-vals[j]); const add=Math.min(r,over); vals[j]+=add; over-=add; } }
+  }
+  vals.forEach((v,i)=>day.h[i][c]=v);
+}
+const hourName = h => h===0?'오전 12시':h<12?`오전 ${h}시`:h===12?'오후 12시':`오후 ${h-12}시`;
+
+function renderStDay(sc, page){
+  sc.innerHTML='';
+  const w=wk(ED.wo,true), day=w.days[ED.di];
+  const hdr=page.querySelector('.hdr .title'); if(hdr) hdr.textContent=`${DAYS[ED.di]}요일, ${md(dateOf(ED.wo,ED.di))}`;
+  const sumEl=el(`<div class="group-f"></div>`);
+  const refreshSum=()=>{ sumEl.textContent=`이 날 합계 ${hm(dayTotal(day))}`; };
+  const catInputs=[];
+  const catRows=[0,1,2,3].map(c=>{
+    const r=el(`<div class="row inp hmrow"><i class="dot" style="background:${CAT_COLORS[c]}"></i><div class="lbl">${esc(catName(c))}</div></div>`);
+    const tot=()=>dayCats(day)[c];
+    const h=numInput(Math.floor(tot()/60),()=>{},{max:24}), m=numInput(tot()%60,()=>{},{max:59});
+    const upd=()=>{ const v=Math.min(1440,(Math.round(+h.value||0))*60+Math.round(+m.value||0)); setCatTotal(day,c,v); save(); syncHours(); refreshSum(); };
+    h.oninput=upd; m.oninput=upd;
+    const fix=()=>{ const t=tot(); h.value=Math.floor(t/60); m.value=t%60; };
+    h.onblur=fix; m.onblur=fix;
+    r.append(h, el(`<span class="sfx">시간</span>`), m, el(`<span class="sfx">분</span>`));
+    catInputs.push(fix);
+    return r;
   });
-  const add=el(`<div class="row noicon tap action"><div class="lbl">+ 앱 추가</div></div>`);
-  add.onclick=()=>{ S.apps.push({n:'',m:0}); save(); renderActivityEdit(sc,page); const ins=sc.querySelectorAll('input.nm'); ins[ins.length-1].focus(); };
-  box.appendChild(add);
-  sc.appendChild(box);
-  const sum=el(`<div class="group-f"></div>`); sc.appendChild(sum);
-  const updSum=()=>{ sum.textContent=`오늘 합계 ${hm(appsSum())} · 이 합계가 스크린 타임 그래프의 오늘(${'일월화수목금토'[todayIdx()]}요일) 값에도 반영됩니다. 아이콘을 누르면 다른 아이콘으로 바뀝니다.`; };
-  updSum();
-  const rs=el(`<div class="group"><div class="row noicon tap danger"><div class="lbl">기본값으로 되돌리기</div></div></div>`);
-  rs.onclick=()=>{ S.apps=JSON.parse(JSON.stringify(DEFAULTS.apps)); syncToday(); save(); renderActivityEdit(sc,page); };
-  sc.appendChild(rs);
+  section(sc,'카테고리별 사용 시간',catRows);
+  sc.appendChild(sumEl); refreshSum();
+  section(sc,'화면 깨우기 · 알림',[
+    (()=>{ const r=el(`<div class="row inp hmrow"><div class="lbl">화면 깨우기</div></div>`); r.append(numInput(day.p||0,v=>{day.p=v;},{get:()=>day.p,cls:'md'}),el(`<span class="sfx">번</span>`)); return r; })(),
+    (()=>{ const r=el(`<div class="row inp hmrow"><div class="lbl">알림</div></div>`); r.append(numInput(day.a||0,v=>{day.a=v;},{get:()=>day.a,cls:'md'}),el(`<span class="sfx">개</span>`)); return r; })(),
+  ], '앱별 "처음 사용"과 "알림" 수는 각 앱 화면에서 따로 정합니다.');
+  // 시간대별
+  sc.appendChild(el(`<div class="group-h">시간대별 사용 시간 (분)</div>`));
+  sc.appendChild(el(`<div class="legend">${[0,1,2,3].map(c=>`<span><i class="dot" style="background:${CAT_COLORS[c]}"></i>${esc(catName(c))}</span>`).join('')}</div>`));
+  const hourInputs=[];
+  const g=el(`<div class="group with-f"></div>`);
+  for(let hr=0;hr<24;hr++){
+    const r=el(`<div class="row inp hrrow"><div class="lbl">${hourName(hr)}</div></div>`);
+    const ins=[0,1,2,3].map(c=>{
+      const i=numInput(day.h[hr][c]||0,(v,inp)=>{
+        const others=day.h[hr].reduce((t,x,cc)=>cc===c?t:t+(+x||0),0);
+        day.h[hr][c]=Math.min(v,Math.max(0,60-others));
+        catInputs.forEach(f=>f()); refreshSum();
+      },{max:60,get:()=>day.h[hr][c],cls:'xs'});
+      i.style.borderBottom=`2px solid ${CAT_COLORS[c]}`;
+      return i;
+    });
+    hourInputs.push(ins); r.append(...ins); g.appendChild(r);
+  }
+  sc.appendChild(g);
+  sc.appendChild(el(`<div class="group-f">한 시간의 네 칸 합계는 60분을 넘을 수 없습니다. 위쪽 카테고리 시간을 바꾸면 이 표에 비율대로(비어 있으면 저녁 시간 위주로) 자동 분배됩니다.</div>`));
+  function syncHours(){ hourInputs.forEach((ins,hr)=>ins.forEach((i,c)=>{ if(document.activeElement!==i) i.value=day.h[hr][c]; })); }
+  section(sc,null,[actRow('이 날 시간 기록 모두 0으로','danger',()=>{ day.h=emptyDay().h; save(); renderStDay(sc,page); })]);
+}
+
+function renderStApp(sc, page){
+  sc.innerHTML='';
+  const a=S.sd.apps.find(x=>x.id===ED.app); if(!a){ sc.appendChild(el(`<div class="empty">앱이 삭제되었습니다.</div>`)); return; }
+  const w=wk(ED.wo,true);
+  if(!w.apps[a.id]) w.apps[a.id]={m:[0,0,0,0,0,0,0],p:[0,0,0,0,0,0,0],a:[0,0,0,0,0,0,0]};
+  const s=w.apps[a.id];
+  const head=el(`<div class="prof"><div class="appbig">${appIcon(a)}</div><div class="nm">${esc(a.n||'새 앱')}</div></div>`);
+  sc.appendChild(head);
+  const redraw=()=>{ head.querySelector('.appbig').innerHTML=appIcon(a); head.querySelector('.nm').textContent=a.n||'새 앱'; };
+  const nr=el(`<div class="row inp"></div>`); const ni=el(`<input class="tf full" type="text" placeholder="앱 또는 웹사이트 이름" value="${esc(a.n)}">`);
+  ni.oninput=()=>{ a.n=ni.value; save(); redraw(); }; nr.appendChild(ni);
+  section(sc,'이름',[nr]);
+  const grid=el(`<div class="icgrid"></div>`);
+  const drawGrid=()=>{ grid.innerHTML=[...APP_ICONS.map(k=>`<div class="icopt ${a.i===k?'on':''}" data-k="${k}">${appIcon({i:k})}</div>`),
+      `<div class="icopt ${!a.i?'on':''}" data-k="">${appIcon({n:a.n||'?'})}</div>`].join('');
+    grid.querySelectorAll('.icopt').forEach(o=>o.onclick=()=>{ if(o.dataset.k) a.i=o.dataset.k; else delete a.i; save(); drawGrid(); redraw(); }); };
+  drawGrid();
+  const gw=el(`<div class="row noicon" style="padding:12px 14px"></div>`); gw.appendChild(grid);
+  section(sc,'아이콘',[gw],'마지막 칸은 이름 첫 글자가 들어간 동그라미입니다(웹사이트용).');
+  section(sc,'카테고리',[0,1,2,3].map(c=>{
+    const r=el(`<div class="row tap noicon choice"><i class="dot" style="background:${CAT_COLORS[c]}"></i><div class="lbl">${esc(catName(c))}</div>${a.c===c?SVG.check:''}</div>`);
+    r.onclick=()=>{ a.c=c; save(); renderStApp(sc,page); }; return r;
+  }));
+  sc.appendChild(el(`<div class="group-h">요일별 기록 (${ED.wo===0?'이번 주':ED.wo===1?'지난주':ED.wo+'주 전'})</div>`));
+  const g=el(`<div class="group with-f"></div>`);
+  g.appendChild(el(`<div class="row noicon trow th"><div class="lbl"></div><span>사용(분)</span><span>처음 사용</span><span>알림</span></div>`));
+  [...DAYS].forEach((d,i)=>{
+    const r=el(`<div class="row inp trow"><div class="lbl">${d}요일</div></div>`);
+    r.append(numInput(s.m[i],v=>{s.m[i]=v;},{max:1440,get:()=>s.m[i],cls:'md'}),
+             numInput(s.p[i],v=>{s.p[i]=v;},{get:()=>s.p[i],cls:'md'}),
+             numInput(s.a[i],v=>{s.a[i]=v;},{get:()=>s.a[i],cls:'md'}));
+    g.appendChild(r);
+  });
+  sc.appendChild(g);
+  sc.appendChild(el(`<div class="group-f">'처음 사용'은 화면을 깨운 후 처음 사용한 횟수입니다.</div>`));
+  section(sc,null,[actRow('앱 삭제','danger',()=>{
+    if(!confirm(`'${a.n||'이 앱'}'을(를) 삭제할까요? 모든 주의 기록이 함께 지워집니다.`)) return;
+    S.sd.apps=S.sd.apps.filter(x=>x.id!==a.id); Object.values(S.sd.weeks).forEach(wk=>delete wk.apps[a.id]); save(); pop();
+  })]);
 }
 
 function updateLive(page){
   const prof=page.querySelector('.prof');
   if(prof){ prof.querySelector('.nm').textContent=S.name||'이름'; prof.querySelector('.av').textContent=initials(S.name); }
-  const lv=page.querySelector('.stlive');
-  if(lv) lv.textContent=`일일 평균 ${hm(stAvg())} · 주간 합계 ${hm(S.st.reduce((a,b)=>a+b,0))}`;
 }
 function flash(n){ n.classList.add('hl'); setTimeout(()=>n.classList.remove('hl'),250); }
 
@@ -846,7 +1210,7 @@ function buildContent(id, sc, page){
   for(const g of def.groups()){
     if(g.stamp){ sc.appendChild(el(`<div class="stamp">${esc(g.stamp())}</div>`)); continue; }
     if(g.stampLive){ sc.appendChild(el(`<div class="stamp stlive"></div>`)); updateLive(page); continue; }
-    if(g.header) sc.appendChild(el(`<div class="group-h ${g.bigHeader?'big':''}">${esc(g.header)}${g.spinner?SVG.spin:''}</div>`));
+    if(g.header) sc.appendChild(el(`<div class="group-h ${g.bigHeader?'big':''}">${esc(val(g.header))}${g.spinner?SVG.spin:''}</div>`));
     const rows=g.rows||[];
     if(!rows.length && !g.appearance && !g.slider && !g.custom) continue;
     const box=el(`<div class="group ${g.footer?'with-f':''} ${g.plain?'plain':''}"></div>`);
@@ -878,6 +1242,7 @@ function makePage(id, title, icon){
   const onScroll=()=>{
     const y=sc.scrollTop;
     hdr.classList.toggle('scrolled', def&&def.root ? y>34 : y>4);
+    if(def&&def.subbar) p.classList.toggle('sub-on', y>44);
   };
   sc.addEventListener('scroll',onScroll,{passive:true});
   buildContent(id, sc, p);
