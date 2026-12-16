@@ -103,6 +103,28 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic
 .batt.red .bar i{background:var(--red)}
 [data-to]{cursor:pointer}
 
+/* ---------- 앱 활동 ---------- */
+.page.has-sub .scroller{padding-top:calc(var(--safe-t) + 112px)}
+.page.has-sub .hdr{height:calc(var(--safe-t) + 112px)}
+.page.has-sub .hdr .blur{opacity:1}
+.subbar{position:absolute;left:0;right:0;top:calc(var(--safe-t) + 56px);height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 46px;pointer-events:auto}
+.dnav{width:28px;height:28px;border-radius:14px;background:#C7C7CC;display:flex;align-items:center;justify-content:center}
+.dnav.on{background:var(--blue);cursor:pointer}
+.dnav svg{width:9px;height:14px}
+.dlabel{font-size:20px;letter-spacing:-.3px}
+.row.app{min-height:56px}
+.row.app .lbl{padding:9px 0}
+.ubar{display:flex;align-items:center;gap:8px;margin-top:3px}
+.ubar i{display:block;height:7px;border-radius:4px;background:#D1D1D6}
+.ubar span{font-size:15px;color:#B0B0B5}
+.ic.letter{border-radius:50%;background:#AEAEB2;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px}
+.row.appedit{padding-left:12px}
+.row.appedit .icbtn{cursor:pointer}
+.row.appedit .tf.nm{flex:1;padding-right:8px}
+.row.appedit::after{left:94px}
+.del{width:22px;height:22px;border-radius:11px;background:var(--red);flex:none;margin-right:10px;position:relative;cursor:pointer}
+.del::after{content:"";position:absolute;left:5px;right:5px;top:10px;height:2px;background:#fff;border-radius:1px}
+
 /* ---------- 계정 ---------- */
 .acct{min-height:80px}
 .acct .av{width:60px;height:60px;border-radius:30px;margin-right:14px;flex:none;display:flex;align-items:center;justify-content:center;
@@ -250,7 +272,11 @@ const DEFAULTS = {
   airdrop:true, handoff:true, autoUpdate:true, screenDistance:false, ndrop:true, icloudPhotos:true, icloudDrive:true,
   gcOn:true, doubleClick:true, appsAuto:true, devMode:true, focusShare2:true,
   name:'이름', battPct:78, battLast:100, battLastTime:'(오늘) 오전 8:10', battHealth:'정상',
-  st:[10,30,25,355,0,0,0]   // 스크린 타임: 일~토, 분 단위
+  st:[10,30,25,355,0,0,0],   // 스크린 타임: 일~토, 분 단위
+  apps:[ // 앱 및 웹사이트 활동 (오늘). i: icons/apps/ 아래 아이콘 이름, 없으면 글자 원
+    {n:'YouTube',i:'youtube',m:52},{n:'Safari',i:'safari',m:21},{n:'Claude',i:'claude',m:11},{n:'카카오맵',i:'kakaomap',m:6},
+    {n:'카카오톡',i:'kakaotalk',m:4},{n:'티머니GO',i:'tmoney',m:4},{n:'github.com',m:3},{n:'Spotify',i:'spotify',m:3},
+    {n:'App Store',i:'appstore',m:2},{n:'사진',i:'photos',m:2},{n:'dbsxo1.github.io',m:2},{n:'설정',i:'settings',m:1}]
 };
 let S;
 try{ S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('iosSettings')||'{}')); }catch(e){ S = {...DEFAULTS}; }
@@ -500,7 +526,7 @@ const PAGES = {
   screentime:{ title:'스크린 타임', groups:()=>[
     {header:'이 iPhone', custom:()=>`<div class="stcard" data-to="stedit"><div class="cap">일일 평균</div><div class="big">${hm(stAvg())}</div>
       ${chartHTML(S.st.map(m=>m/60),['일','월','화','수','목','금','토'],stAvg()/60,'#2FB3D3',true)}</div>`,
-      rows:[{label:'앱 및 웹사이트 활동 모두 보기'}]},
+      rows:[{label:'앱 및 웹사이트 활동 모두 보기', to:'activity'}]},
     {stamp:()=>`오늘 ${nowLabel()}에 업데이트됨`},
     {header:'사용 시간 제한', rows:[
       {label:'다운타임', svg:'downtime', sub:'화면 사용을 중단하는 시간 설정'},
@@ -524,6 +550,8 @@ const PAGES = {
            {label:'기본값으로 되돌리기', kind:'action', act:()=>{S.st=DEFAULTS.st.slice();}}],
      footer:'일일 평균은 0이 아닌 요일의 평균으로 자동 계산됩니다.'},
   ]},
+  activity:{ title:()=>`${S.name||'이름'}의 iPhone`, navRight:'기기', subbar:true, render:renderActivity },
+  activityedit:{ title:'활동 기록 편집', render:renderActivityEdit },
   distance:{ title:'화면 주시 거리', groups:()=>[
     {rows:[{label:'화면 주시 거리', toggle:'screenDistance'}], footer:'iPhone을 너무 가까이에서 보고 있으면 알려줍니다.'},
   ]},
@@ -674,6 +702,94 @@ function rowEl(r, page){
   return n;
 }
 
+/* ---------------- 앱 및 웹사이트 활동 ---------------- */
+const APP_ICONS = ['youtube','safari','claude','kakaomap','kakaotalk','tmoney','spotify','appstore','photos','settings'];
+const appIcon = a => a.i ? `<img class="ic" src="${ICON_PATH('apps/'+a.i)}" alt="">` : `<div class="ic letter">${esc((a.n||'?').trim().charAt(0).toUpperCase())}</div>`;
+const todayIdx = () => new Date().getDay();
+const appsSum = () => S.apps.reduce((t,a)=>t+(+a.m||0),0);
+function syncToday(){ S.st=S.st.slice(); S.st[todayIdx()]=Math.min(1440,appsSum()); }
+function appsForOffset(off){
+  if(!off) return S.apps.filter(a=>a.m>0).slice().sort((a,b)=>b.m-a.m);
+  const day=(todayIdx()-off+7)%7, total=S.st[day]||0, sum=appsSum();
+  if(!sum||!total) return [];
+  return S.apps.map(a=>({...a, m:Math.round(a.m*total/sum)})).filter(a=>a.m>0).sort((a,b)=>b.m-a.m);
+}
+function dateLabel(off){
+  const d=new Date(); d.setDate(d.getDate()-off);
+  const md=`${d.getMonth()+1}월 ${d.getDate()}일`;
+  return off===0 ? `오늘, ${md}` : off===1 ? `어제, ${md}` : `${'일월화수목금토'[d.getDay()]}요일, ${md}`;
+}
+function renderActivity(sc, page){
+  const off = page._off||0;
+  const bar = page.querySelector('.subbar');
+  if(bar){
+    const canBack = off < todayIdx();   // 이번 주 일요일까지
+    bar.innerHTML = `<div class="dnav ${canBack?'on':''}" data-d="1"><svg viewBox="0 0 12 20"><path d="M9 3 3 10l6 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="dlabel">${esc(dateLabel(off))}</div>
+      <div class="dnav ${off>0?'on':''}" data-d="-1"><svg viewBox="0 0 12 20"><path d="M3 3l6 7-6 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
+    bar.querySelectorAll('.dnav.on').forEach(b=>b.onclick=()=>{ page._off=off+(+b.dataset.d); page._more=false; renderActivity(sc,page); sc.scrollTop=0; });
+  }
+  sc.innerHTML='';
+  const list = appsForOffset(off);
+  const total = list.reduce((t,a)=>t+a.m,0);
+  const tc = el(`<div class="group" style="cursor:pointer"><div class="stcard" style="padding-bottom:14px"><div class="cap">총 사용 시간</div><div class="big" style="margin-bottom:0">${hm(total)}</div></div></div>`);
+  tc.onclick=()=>push('activityedit');
+  sc.appendChild(tc);
+  sc.appendChild(el(`<div class="group-h">가장 많이 사용함</div>`));
+  const box = el(`<div class="group"></div>`);
+  if(!list.length) box.appendChild(el(`<div class="row noicon"><div class="lbl" style="color:var(--sub)">사용 기록 없음</div></div>`));
+  const max = Math.max(1, ...list.map(a=>a.m));
+  const shown = page._more ? list : list.slice(0,12);
+  shown.forEach(a=>{
+    const n = el(`<div class="row tap app">${appIcon(a)}<div class="lbl">${esc(a.n)}<div class="ubar"><i style="width:${Math.max(6, a.m/max*105)}px"></i><span>${esc(hm(a.m))}</span></div></div>${SVG.chev}</div>`);
+    n.onclick=()=>push(null, a.n, null);
+    box.appendChild(n);
+  });
+  if(list.length>12 && !page._more){
+    const more=el(`<div class="row noicon tap action"><div class="lbl">더 보기</div></div>`);
+    more.onclick=()=>{ page._more=true; renderActivity(sc,page); };
+    box.appendChild(more);
+  }
+  sc.appendChild(box);
+  if(off===0){
+    const e=el(`<div class="group"><div class="row noicon tap action"><div class="lbl">활동 기록 편집</div></div></div>`);
+    e.onclick=()=>push('activityedit');
+    sc.appendChild(e);
+  } else sc.appendChild(el(`<div class="group-f">지난 날짜의 앱별 시간은 '스크린 타임 기록 편집'의 해당 요일 값에 맞춰 오늘 비율로 나눠 표시됩니다.</div>`));
+}
+function renderActivityEdit(sc, page){
+  sc.innerHTML='';
+  sc.appendChild(el(`<div class="group-h">오늘 사용한 앱</div>`));
+  const box=el(`<div class="group"></div>`);
+  S.apps.forEach((a,idx)=>{
+    const n=el(`<div class="row inp appedit"><div class="del" role="button" aria-label="삭제"></div><div class="icbtn">${appIcon(a)}</div>
+      <input class="tf full nm" type="text" value="${esc(a.n)}" placeholder="앱 이름">
+      <input class="tf sm mm" type="number" inputmode="numeric" pattern="[0-9]*" value="${a.m}"><span class="sfx">분</span></div>`);
+    const [nm,mm]=n.querySelectorAll('input');
+    nm.oninput=()=>{ S.apps[idx].n=nm.value; save(); if(!a.i) n.querySelector('.icbtn').innerHTML=appIcon(S.apps[idx]); };
+    mm.oninput=()=>{ S.apps[idx].m=Math.max(0,Math.min(1440,Math.round(+mm.value||0))); syncToday(); save(); updSum(); };
+    mm.onblur=()=>{ mm.value=S.apps[idx].m; };
+    [nm,mm].forEach(x=>x.onkeydown=e=>{ if(e.key==='Enter') x.blur(); });
+    n.querySelector('.icbtn').onclick=()=>{   // 아이콘 바꾸기: 누를 때마다 다음 아이콘 → 마지막은 글자 원
+      const cur=APP_ICONS.indexOf(S.apps[idx].i); const nx=cur+1;
+      if(nx>=APP_ICONS.length) delete S.apps[idx].i; else S.apps[idx].i=APP_ICONS[nx];
+      save(); n.querySelector('.icbtn').innerHTML=appIcon(S.apps[idx]);
+    };
+    n.querySelector('.del').onclick=()=>{ S.apps.splice(idx,1); syncToday(); save(); renderActivityEdit(sc,page); };
+    box.appendChild(n);
+  });
+  const add=el(`<div class="row noicon tap action"><div class="lbl">+ 앱 추가</div></div>`);
+  add.onclick=()=>{ S.apps.push({n:'',m:0}); save(); renderActivityEdit(sc,page); const ins=sc.querySelectorAll('input.nm'); ins[ins.length-1].focus(); };
+  box.appendChild(add);
+  sc.appendChild(box);
+  const sum=el(`<div class="group-f"></div>`); sc.appendChild(sum);
+  const updSum=()=>{ sum.textContent=`오늘 합계 ${hm(appsSum())} · 이 합계가 스크린 타임 그래프의 오늘(${'일월화수목금토'[todayIdx()]}요일) 값에도 반영됩니다. 아이콘을 누르면 다른 아이콘으로 바뀝니다.`; };
+  updSum();
+  const rs=el(`<div class="group"><div class="row noicon tap danger"><div class="lbl">기본값으로 되돌리기</div></div></div>`);
+  rs.onclick=()=>{ S.apps=JSON.parse(JSON.stringify(DEFAULTS.apps)); syncToday(); save(); renderActivityEdit(sc,page); };
+  sc.appendChild(rs);
+}
+
 function updateLive(page){
   const prof=page.querySelector('.prof');
   if(prof){ prof.querySelector('.nm').textContent=S.name||'이름'; prof.querySelector('.av').textContent=initials(S.name); }
@@ -712,6 +828,7 @@ function sliderEl(key, icons){
 function buildContent(id, sc, page){
   const def = PAGES[id];
   sc.innerHTML='';
+  if(def && def.render){ def.render(sc, page); return; }
   if(def && def.root) sc.appendChild(el(`<div class="large">${esc(def.title)}</div>`));
   const hero = def ? def.hero : null;
   if(hero){
@@ -743,7 +860,7 @@ function buildContent(id, sc, page){
 
 function makePage(id, title, icon){
   const def = PAGES[id];
-  const t = def ? def.title : (title||'');
+  const t = def ? val(def.title) : (title||'');
   const p = el(`<div class="page ${def&&def.root?'root':''}">
     <div class="scroller"></div>
     <div class="hdr"><div class="blur"></div><div class="title">${esc(t)}</div></div></div>`);
@@ -755,6 +872,7 @@ function makePage(id, title, icon){
     hdr.appendChild(b);
   }
   if(def&&def.navRight) hdr.appendChild(el(`<div class="navbtn" role="button">${esc(def.navRight)}</div>`));
+  if(def&&def.subbar){ p.classList.add('has-sub'); hdr.appendChild(el(`<div class="subbar"></div>`)); }
   const onScroll=()=>{
     const y=sc.scrollTop;
     hdr.classList.toggle('scrolled', def&&def.root ? y>34 : y>4);
@@ -776,7 +894,7 @@ function refresh(page){
 function allRows(){
   const out=[];
   const walk=(id,path,seen)=>{
-    if(seen.has(id)||!PAGES[id]) return; seen.add(id);
+    if(seen.has(id)||!PAGES[id]||!PAGES[id].groups) return; seen.add(id);
     for(const g of PAGES[id].groups()) for(const r of (g.rows||[])){
       if(r.acct||r.net||typeof r.label!=='string'||r.input||r.hm!=null) continue;
       out.push({r, path, page:id});
