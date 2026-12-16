@@ -62,7 +62,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic
 .group.with-f{margin-bottom:8px}
 .group-f{font-size:13px;line-height:1.38;color:var(--sub);padding:0 32px;margin-bottom:35px}
 .row{position:relative;display:flex;align-items:center;min-height:52px;padding:0 20px 0 18px;background:var(--card)}
-.row.tap:active,.row.hl{background:var(--hl)}
+.row.hl{background:var(--hl)}
+.row{transition:background .25s}
+.row.hl.now{transition:none}
 .row .ic{width:28px;height:28px;border-radius:7.5px;flex:none;margin-right:14px;object-fit:cover;display:block}
 .row .lbl{flex:1;font-size:17px;letter-spacing:-.43px;padding:15px 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .lbl small{display:block;font-size:13px;color:var(--sub);letter-spacing:-.1px;margin-top:2px;white-space:normal}
@@ -1000,7 +1002,32 @@ function applyTheme(){
   document.querySelector('meta[name=theme-color]').content = t==='dark' ? '#000000' : '#F2F2F7';
 }
 
-document.addEventListener('touchstart',()=>{},{passive:true}); // iOS에서 :active 강조 활성화
+/* 누를 때 어두워지는 효과: 실제 iPhone처럼 잠깐 기다렸다가 표시하고, 스크롤하면 취소 */
+(function(){
+  let row=null, timer=null, x0=0, y0=0;
+  const clear=()=>{ clearTimeout(timer); timer=null; if(row){ row.classList.remove('hl','now'); } row=null; };
+  document.addEventListener('touchstart',e=>{
+    clear();
+    const r=e.target.closest('.row.tap, .stcard[data-to], .batt[data-to]');
+    if(!r || e.target.closest('input,.sw')) return;
+    row=r.classList.contains('row')?r:null; if(!row) return;
+    x0=e.touches[0].clientX; y0=e.touches[0].clientY;
+    timer=setTimeout(()=>{ if(row) row.classList.add('hl','now'); },110);
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(!row) return;
+    const t=e.touches[0];
+    if(Math.abs(t.clientX-x0)>6||Math.abs(t.clientY-y0)>6) clear();
+  },{passive:true});
+  document.addEventListener('scroll',clear,{capture:true,passive:true});
+  document.addEventListener('touchcancel',clear,{passive:true});
+  document.addEventListener('touchend',()=>{
+    if(!row) return;
+    const r=row; clearTimeout(timer); row=null;
+    r.classList.add('hl','now');               // 짧게 탭해도 살짝 보이게
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ r.classList.remove('now'); setTimeout(()=>r.classList.remove('hl'),120); }));
+  },{passive:true});
+})();
 applyTheme();
 const root=makePage('root');
 app.appendChild(root); stack.push(root);
