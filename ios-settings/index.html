@@ -34,6 +34,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic
 .scroller{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
   padding-top:calc(var(--safe-t) + 56px);padding-bottom:calc(var(--safe-b) + 40px)}
 .page.root .scroller{padding-bottom:calc(var(--safe-b) + 110px)}
+.page:not(.root):not(.has-sub) .scroller{padding-top:calc(var(--safe-t) + 80px)}
 
 /* ---------- 헤더 ---------- */
 .hdr{position:absolute;left:0;right:0;top:0;height:calc(var(--safe-t) + 56px);z-index:5;pointer-events:none}
@@ -112,10 +113,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic
   pointer-events:none;opacity:0;transition:opacity .2s}
 .page.sub-on .subbar{opacity:1;pointer-events:auto}
 /* 주/일 선택 */
-.seg{position:relative;display:flex;margin:8px 36px 34px;height:34px;border-radius:17px;background:var(--segbg);padding:2px}
+.seg{position:relative;display:flex;margin:8px 36px 34px;height:30px;border-radius:17px;background:var(--segbg);padding:2px}
 .seg .th{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:15px;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12);transition:transform .3s cubic-bezier(.3,1.2,.5,1)}
 .seg .th.r{transform:translateX(100%)}
-.seg .sb{position:relative;flex:1;display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer}
+.seg .sb{position:relative;flex:1;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer}
 .seg4{margin:8px 16px 26px}
 .seg4 .sb{border-radius:15px;font-size:14px}
 .seg4 .sb.on{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12);font-weight:600}
@@ -123,27 +124,27 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic
 .group-h.hrow{display:flex;justify-content:space-between;align-items:baseline;padding-right:28px}
 .group-h .catlink{color:var(--blue);font-size:19px;font-weight:600;cursor:pointer}
 .stx{padding:18px 20px 0}
-.stx .cap2{font-size:17px;color:var(--sub)}
+.stx .cap2{font-size:15px;color:var(--sub)}
 .bigrow{display:flex;align-items:flex-end;justify-content:space-between;margin:2px 0 14px}
-.big2{font-size:34px;font-weight:400;letter-spacing:-.4px;position:relative}
+.big2{font-size:32px;font-weight:400;letter-spacing:-.4px;position:relative}
 .big2 .rdot{position:absolute;right:-14px;top:6px;width:10px;height:10px;border-radius:5px;background:var(--red)}
 .cmp{display:flex;align-items:center;gap:6px;font-size:17px;color:var(--sub);margin-bottom:6px}
 .cmp svg{width:16px;height:16px}
 .bc{position:relative;margin:4px 40px 30px 0}
 .bc .hl{position:absolute;left:0;right:0;border-top:1px solid var(--gridc)}
 .bc .vl{position:absolute;top:0;bottom:-26px;border-left:1px dashed var(--gridc)}
-.bc .yl{position:absolute;left:calc(100% + 10px);font-size:13px;color:var(--sub);transform:translateY(-50%);white-space:nowrap}
+.bc .yl{position:absolute;left:calc(100% + 10px);font-size:12px;color:var(--sub);transform:translateY(-50%);white-space:nowrap}
 .bc .avg{position:absolute;left:0;right:-6px;border-top:1.5px dashed var(--green)}
 .bc .bar{position:absolute;bottom:0;display:flex;flex-direction:column-reverse;border-radius:3px 3px 0 0;overflow:hidden}
 .bc .bar i{display:block;flex:none}
-.bc .xl{position:absolute;top:100%;margin-top:6px;font-size:13px;color:var(--sub);white-space:nowrap}
+.bc .xl{position:absolute;top:100%;margin-top:6px;font-size:12px;color:var(--sub);white-space:nowrap}
 .cats{display:flex;justify-content:space-between;margin:4px 0 14px}
 .cats > div{min-width:0}
-.cats .cn{font-size:17px}
-.cats .cv{font-size:17px;margin-top:2px}
+.cats .cn{font-size:15px}
+.cats .cv{font-size:15px;margin-top:2px}
 .totrow{display:flex;justify-content:space-between;border-top:.5px solid var(--sep);padding:15px 0 17px;font-size:17px}
 .totrow .tv{color:var(--sub)}
-.stamp2{font-size:15px;color:var(--sub);padding:0 32px;margin:-24px 0 30px}
+.stamp2{font-size:13px;color:var(--sub);padding:0 32px;margin:-24px 0 9px}
 .stats{display:flex;gap:60px;margin:6px 0 16px}
 .stats .sl{font-size:15px;color:var(--sub)}
 .stats .sv{font-size:17px;margin-top:2px}
@@ -181,11 +182,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic
 .dnav.on{background:var(--blue);cursor:pointer}
 .dnav svg{width:9px;height:14px}
 .dlabel{font-size:20px;letter-spacing:-.3px}
-.row.app{min-height:56px}
-.row.app .lbl{padding:9px 0}
-.ubar{display:flex;align-items:center;gap:8px;margin-top:3px}
+.row.app{min-height:52px}
+.row.app .lbl{padding:5px 0}
+.ubar{display:flex;align-items:center;gap:8px;margin-top:1px}
 .ubar i{display:block;height:7px;border-radius:4px;background:#D1D1D6}
-.ubar span{font-size:15px;font-weight:400;color:var(--ulab);letter-spacing:-.2px}
+.ubar span{font-size:13px;font-weight:400;color:var(--ulab);letter-spacing:-.2px}
 .ic.letter{border-radius:50%;background:#AEAEB2;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px}
 .row.appedit{padding-left:12px}
 .row.appedit .icbtn{cursor:pointer}
@@ -195,11 +196,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic
 .del::after{content:"";position:absolute;left:5px;right:5px;top:10px;height:2px;background:#fff;border-radius:1px}
 
 /* 스크린 타임 메인 카드 */
-.stcard.stmain{padding:18px 20px 0}
-.stmain .row{margin:0 -20px;padding:0 20px;min-height:62px}
+.stcard.stmain{padding:12px 20px 0}
+.stmain .row{margin:0 -20px;padding:0 20px;min-height:52px}
+.stmain .row .lbl{padding:0}
 .stmain .row::before{left:20px;right:20px}
 .row.subrow{min-height:62px}
-.row.subrow .lbl{padding:10px 0}
+.row.subrow .lbl{padding:6px 0}
 .row.subrow .lbl small{font-size:15px;letter-spacing:-.2px;margin-top:2px}
 .cds{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--sub)}
 .cd{display:flex;align-items:center}
@@ -294,7 +296,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic
 .stcard .row{padding:0;margin:0 -16px;padding:0 16px}
 .stcard .row::before{content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--sep)}
 .stcard .row::after{display:none}
-.stamp{font-size:15px;color:var(--sub);padding:0 32px;margin:-25px 0 30px}
+.stamp{font-size:13px;color:var(--sub);padding:0 32px;margin:-25px 0 12px}
 
 /* ---------- 스위치 ---------- */
 .sw{position:relative;width:63px;height:28px;border-radius:14px;border:0;background:var(--sw-off);flex:none;margin-left:10px;
@@ -1260,7 +1262,7 @@ function renderActivity(sc, page){
       ${weekUsageChart(off,days,mode,di,cmWeek,cmDay)}
       ${mode==='day'?hourChart(day,cmDay):''}
       ${catCols?`<div class="cats">${catCols}</div>`:''}
-      ${mode==='week'&&!loading?`<div class="totrow"><span>총 스크린 타임</span><span class="tv">${hms(total)}</span></div>`:'<div style="height:16px"></div>'}
+      ${mode==='week'&&!loading?`<div class="totrow"><span>총 스크린 타임</span><span class="tv">${hms(total)}</span></div>`:'<div style="height:2px"></div>'}
     </div>
     ${stamp}
     ${useRows?`<div class="group-h lg hrow"><span>최다 사용</span><a class="catlink">${page._catView?'앱 보기':'카테고리 보기'}</a></div>
