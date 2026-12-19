@@ -1040,6 +1040,11 @@ function autoFill(){
   return todo.length;
 }
 if(autoFill()) save();
+/* 홈 화면 앱은 새로 불러오지 않고 이어서 열리기도 하므로, 다시 보일 때도 빈 날을 채우고 화면을 새로 그림 */
+function onResumeFill(){ if(document.visibilityState==='hidden') return;
+  if(autoFill()){ save(); document.querySelectorAll('.page').forEach(pg=>{ try{ refresh(pg); }catch(e){} }); } }
+document.addEventListener('visibilitychange', onResumeFill);
+window.addEventListener('pageshow', e=>{ if(e.persisted) onResumeFill(); });
 
 function wk(off, create){
   const k=dkey(weekStart(off));

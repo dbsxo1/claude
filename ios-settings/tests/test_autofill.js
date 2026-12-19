@@ -67,6 +67,15 @@ const dayInfo = () => [4,5,6].map(di=>{ const d=wkDays(0)[di], w=wk(0);
   check('그때 오늘도 채워짐', r5.today>=480, r5.today);
   await p.close();
 
+  // 6) 홈 화면 앱처럼 새로 불러오지 않고 다음 날 다시 보이면(visibilitychange) 그날도 채워짐
+  p = await openAt(b, '2026-12-19T15:00:00'); await p.evaluate(s=>localStorage.setItem('iosSettings', s), base); await p.reload();
+  await p.clock.setFixedTime(new Date('2026-12-20T09:00:00'));
+  await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  const r6 = await p.evaluate(()=>({t:wkDays(0)[0].total, saved:JSON.parse(localStorage.getItem('iosSettings')).sd.filled['2026-12-20']===true}));
+  check('다음 날 다시 보이면 12/20 채워짐', r6.t>=480 && r6.t<=900, r6.t);
+  check('그 값이 저장됨', r6.saved);
+  await p.close();
+
   await b.close();
   console.log(fails ? `${fails} failed` : 'all passed');
   process.exit(fails?1:0);
