@@ -208,6 +208,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic
 .cd .dot{width:8px;height:8px;margin-right:4px}
 .tf.dur{color:var(--text)}
 
+/* 그래프 요일 누르기 */
+.bc .col{position:absolute;top:0;bottom:-24px;z-index:2;cursor:pointer}
+
 /* 기기 메뉴 · 앱 상세 · 오늘 보기 */
 .devmenu{position:absolute;right:12px;top:calc(var(--safe-t) + 54px);z-index:20;min-width:210px;padding:8px 0;border-radius:24px;
   background:var(--glass);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);
@@ -1111,14 +1114,15 @@ function barChart(o){
     return `<div class="bar" style="left:calc(${(i+.5)*colW}% - ${o.barW/2}px);width:${o.barW}px">${inner}</div>`;
   }).join('');
   const xl = (o.xl||[]).map(([f,t])=>`<div class="xl" style="left:calc(${f*100}% + 6px)">${t}</div>`).join('');
-  return `<div class="bc" style="height:${o.h}px">${ln}${vl}${yl}${avg}${bars}${xl}</div>`;
+  const cols = (o.tap||[]).map((ok,i)=> ok ? `<div class="col" data-i="${i}" style="left:${i*colW}%;width:${colW}%"></div>` : '').join('');
+  return `<div class="bc" style="height:${o.h}px">${ln}${vl}${yl}${avg}${bars}${xl}${cols}</div>`;
 }
 const weekVlines = [0,1,2,3,4,5,6,7].map(i=>i/7);
 const weekXl = [...DAYS].map((d,i)=>[i/7,d]);
 /* 스크린 타임 메인 화면용(한 가지 색) */
 function simpleWeekChart(off){
   const days=wkDays(off), avg=weekAvg(off,dayTotal), maxH=usageMax(Math.max(...days.map(d=>d.total)));
-  return barChart({cols:7,h:92,max:maxH*3600,yTop:fmtAxis(maxH),yMid:fmtAxis(maxH/2),avg,avgColor:'var(--green)',
+  return barChart({cols:7,h:92,max:maxH*3600,yTop:fmtAxis(maxH),yMid:fmtAxis(maxH/2),avg,avgColor:'var(--green)',tap:[0,1,2,3,4,5,6].map(i=>!isFuture(off,i)),
     bars:days.map((d,i)=>isFuture(off,i)?[]:[[d.total,'#5BC0CF']]),barW:20,vlines:weekVlines,xl:weekXl});
 }
 function weekUsageChart(off, days, mode, di, cmWeek, cmDay){
@@ -1128,7 +1132,7 @@ function weekUsageChart(off, days, mode, di, cmWeek, cmDay){
     if(mode==='day' && i!==di) return [[d.total,GRAY]];
     return stackSegs(d.cats, mode==='day'?cmDay:cmWeek);
   });
-  return barChart({cols:7,h:92,max:maxH*3600,yTop:fmtAxis(maxH),yMid:fmtAxis(maxH/2),avg,avgColor:mode==='day'?'#8E8E93':'var(--green)',
+  return barChart({cols:7,h:92,max:maxH*3600,yTop:fmtAxis(maxH),yMid:fmtAxis(maxH/2),avg,avgColor:mode==='day'?'#8E8E93':'var(--green)',tap:[0,1,2,3,4,5,6].map(i=>!isFuture(off,i)),
     bars,barW:20,vlines:weekVlines,xl:weekXl});
 }
 function hourChart(d, cm){
@@ -1140,7 +1144,7 @@ function countChart(off, days, mode, di, key, color){
   const n=elapsed(off), vals=days.map(d=>d[key]), avg=n?sumTo(vals,n)/n:0;
   const max=niceMax(Math.max(10,...vals),[10,20,25,40,50,60,70,80,100,150,200,250,300,400,500]);
   const bars=vals.map((v,i)=> isFuture(off,i)?[]:[[v, mode==='day'&&i!==di?GRAY:color]]);
-  return barChart({cols:7,h:62,max,yTop:String(max),avg,avgColor:mode==='day'?'#8E8E93':'var(--green)',bars,barW:20,vlines:weekVlines,xl:weekXl});
+  return barChart({cols:7,h:62,max,yTop:String(max),avg,avgColor:mode==='day'?'#8E8E93':'var(--green)',tap:[0,1,2,3,4,5,6].map(i=>!isFuture(off,i)),bars,barW:20,vlines:weekVlines,xl:weekXl});
 }
 function hourCountChart(vals, color){
   const max=niceMax(Math.max(5,...vals),[5,10,20,25,40,50,100]);
@@ -1184,7 +1188,9 @@ function openDeviceMenu(page){
 }
 const SVG_CHECK_SM = `<svg class="ck" viewBox="0 0 16 16"><path d="M2.5 8.6 6.2 12.2 13.5 4" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
+let ACT_OPEN=null;   // 스크린 타임 메인 카드에서 열 때: {mode:'day', dd:요일}
 function renderActivity(sc, page){
+  if(!page._init){ page._init=true; if(ACT_OPEN){ page._mode=ACT_OPEN.mode; page._dd=ACT_OPEN.dd; page._wo=0; ACT_OPEN=null; } }
   const mode=page._mode||'week', off=page._wo||0, di=page._dd??todayIdx();
   page._more=page._more||{};
   if(page._spinUntil==null) page._spinUntil=Date.now()+1200;
@@ -1304,6 +1310,9 @@ function renderActivity(sc, page){
     if(r.dataset.id){ AD.id=+r.dataset.id; AD.mode=mode; AD.wo=off; AD.di=di; push('appdetail'); }
     else push(null, r.dataset.n);
   });
+  // 요일 막대를 누르면 일 모드로 그 날 보기
+  sc.querySelectorAll('.stx .bc .col').forEach(c=>c.onclick=e=>{ e.stopPropagation();
+    page._mode='day'; page._wo=off; page._dd=+c.dataset.i; page._more={}; renderActivity(sc,page); });
   sc.querySelectorAll('.stx').forEach(card=>{
     let x0=null,y0=0;
     card.addEventListener('touchstart',e=>{ x0=e.touches[0].clientX; y0=e.touches[0].clientY; },{passive:true});
@@ -1597,7 +1606,9 @@ function buildContent(id, sc, page){
     const rows=g.rows||[];
     if(!rows.length && !g.appearance && !g.slider && !g.custom) continue;
     const box=el(`<div class="group ${g.footer?'with-f':''} ${g.plain?'plain':''}"></div>`);
-    if(g.custom){ const c=el(g.custom()); box.appendChild(c); if(c.dataset.to) c.onclick=e=>{ if(!e.target.closest('.row')) push(c.dataset.to); }; }
+    if(g.custom){ const c=el(g.custom()); box.appendChild(c); if(c.dataset.to) c.onclick=e=>{ if(e.target.closest('.row')) return;
+      if(c.dataset.to==='activity'){ const col=e.target.closest('.col'); ACT_OPEN={mode:'day', dd: col ? +col.dataset.i : todayIdx()}; }
+      push(c.dataset.to); }; }
     if(g.appearance) box.appendChild(appearanceEl(page));
     if(g.slider) box.appendChild(sliderEl(g.slider, g.icons));
     const target = g.custom && box.querySelector('.stcard') ? box.querySelector('.stcard') : box;
