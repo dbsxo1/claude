@@ -210,6 +210,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic
 
 /* 그래프 요일 누르기 */
 .bc .col{position:absolute;top:0;bottom:-24px;z-index:2;cursor:pointer}
+.wkp{overflow:hidden;margin:0 -20px;padding:0 20px;touch-action:pan-y}
+.wkt{position:relative;will-change:transform}
+.wkn{position:absolute;top:0;width:100%}
 
 /* 기기 메뉴 · 앱 상세 · 오늘 보기 */
 .devmenu{position:absolute;right:12px;top:calc(var(--safe-t) + 54px);z-index:20;min-width:210px;padding:8px 0;border-radius:24px;
@@ -1188,6 +1191,7 @@ function openDeviceMenu(page){
 }
 const SVG_CHECK_SM = `<svg class="ck" viewBox="0 0 16 16"><path d="M2.5 8.6 6.2 12.2 13.5 4" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
+const wkPager = html => `<div class="wkp"><div class="wkt">${html}</div></div>`;
 let ACT_OPEN=null;   // 스크린 타임 메인 카드에서 열 때: {mode:'day', dd:요일}
 function renderActivity(sc, page){
   if(!page._init){ page._init=true; if(ACT_OPEN){ page._mode=ACT_OPEN.mode; page._dd=ACT_OPEN.dd; page._wo=0; ACT_OPEN=null; } }
@@ -1270,7 +1274,7 @@ function renderActivity(sc, page){
     <div class="group stx swipe">
       <div class="cap2">${esc(cap)}</div>
       <div class="bigrow"><div class="big2">${hms(useVal)}</div>${useCmp}</div>
-      ${weekUsageChart(off,days,mode,di,cmWeek,cmDay)}
+      ${wkPager(weekUsageChart(off,days,mode,di,cmWeek,cmDay))}
       ${mode==='day'?hourChart(day,cmDay):''}
       ${catCols?`<div class="cats">${catCols}</div>`:''}
       ${mode==='week'&&!loading?`<div class="totrow"><span>총 스크린 타임</span><span class="tv">${hms(total)}</span></div>`:'<div style="height:2px"></div>'}
@@ -1282,7 +1286,7 @@ function renderActivity(sc, page){
     <div class="group stx swipe">
       <div class="cap2">${esc(cap)}</div>
       <div class="bigrow"><div class="big2">${pickVal}번</div>${mode==='week'&&!loading?cmpHTML(weekAvg(off,d=>d.p),weekAvg(off+1,d=>d.p),cmpOn.p):''}</div>
-      ${countChart(off,days,mode,di,'p','#5BC0CF')}
+      ${wkPager(countChart(off,days,mode,di,'p','#5BC0CF'))}
       ${mode==='day'&&!loading?hourCountChart(spreadByUsage(day.p,day.hours),'#5BC0CF'):''}
       ${mode==='week'&&!loading?`<div class="stats"><div><div class="sl">최다 기록</div><div class="sv">${best>=0&&bestV>0?`${DAYS[best]}요일: ${bestV}번`:'-'}</div></div><div><div class="sl">총 화면 깨우기</div><div class="sv">${pickTot}번</div></div></div>`:''}
       ${mode==='day'&&!loading&&day.p>0?`<div class="stats"><div><div class="sl">화면을 처음 깨운 시간</div><div class="sv"><span class="tri">▲</span>${esc(firstPickup(w,off,di,days))}</div></div><div><div class="sl">총 화면 깨우기</div><div class="sv">${day.p}번</div></div></div>`:''}
@@ -1292,7 +1296,7 @@ function renderActivity(sc, page){
     <div class="group stx swipe">
       <div class="cap2">${esc(cap)}</div>
       <div class="bigrow"><div class="big2">${notiVal}개${notiVal>0?'<i class="rdot"></i>':''}</div>${mode==='week'&&!loading?cmpHTML(weekAvg(off,d=>d.a),weekAvg(off+1,d=>d.a),cmpOn.a):''}</div>
-      ${countChart(off,days,mode,di,'a','#EB4E4A')}
+      ${wkPager(countChart(off,days,mode,di,'a','#EB4E4A'))}
       ${mode==='day'&&!loading?hourCountChart(spreadByUsage(day.a,day.hours),'#EB4E4A'):''}
       ${notiRows?`<div class="inlist" style="margin-top:6px">${notiRows}</div>`:'<div style="height:12px"></div>'}
     </div>
@@ -1313,13 +1317,50 @@ function renderActivity(sc, page){
   // 요일 막대를 누르면 일 모드로 그 날 보기
   sc.querySelectorAll('.stx .bc .col').forEach(c=>c.onclick=e=>{ e.stopPropagation();
     page._mode='day'; page._wo=off; page._dd=+c.dataset.i; page._more={}; renderActivity(sc,page); });
-  sc.querySelectorAll('.stx').forEach(card=>{
-    let x0=null,y0=0;
-    card.addEventListener('touchstart',e=>{ x0=e.touches[0].clientX; y0=e.touches[0].clientY; },{passive:true});
-    card.addEventListener('touchend',e=>{
-      if(x0==null) return; const t=e.changedTouches[0], dx=t.clientX-x0, dy=t.clientY-y0; x0=null;
-      if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy)*1.5) page._move(dx>0?-1:1);
+  // 주 그래프를 옆으로 밀면 지난주/다음 주로 넘어감(iOS처럼 그래프만 미끄러지고 끝나면 내용이 바뀜)
+  const target=(dir)=>{   // dir -1: 지난주, +1: 다음 주
+    const o=off-dir; if(o<0||o>MAX_WEEKS-1) return null;
+    return {o, d: mode==='day' ? (isFuture(o,di)?todayIdx():di) : di};
+  };
+  const chartFor=(k,t)=>{
+    const ds=wkDays(t.o);
+    if(k===0){ const wc=Array.from({length:NCATS},(_,c)=>sumTo(ds.map(d=>d.cats[c]),elapsed(t.o)));
+      return weekUsageChart(t.o,ds,mode,t.d,colorMap(wc),colorMap(ds[t.d].cats)); }
+    return k===1 ? countChart(t.o,ds,mode,t.d,'p','#5BC0CF') : countChart(t.o,ds,mode,t.d,'a','#EB4E4A');
+  };
+  sc.querySelectorAll('.stx').forEach((card,k)=>{
+    const pager=card.querySelector('.wkp'), track=pager&&pager.querySelector('.wkt');
+    let g=null;
+    const setT=(x,anim)=>{ track.style.transition=anim?`transform ${anim}ms cubic-bezier(.25,.8,.3,1)`:'none'; track.style.transform=`translateX(${x}px)`; };
+    card.addEventListener('touchstart',e=>{
+      if(!track||loading||page._swiping||e.touches.length>1) return;
+      const t=e.touches[0]; if(stack.length>1 && t.clientX<=28) return;   // 왼쪽 가장자리는 뒤로 가기용
+      g={x0:t.clientX,y0:t.clientY,dx:0,t0:Date.now(),lock:null,nb:{}};
     },{passive:true});
+    card.addEventListener('touchmove',e=>{
+      if(!g) return;
+      const t=e.touches[0], dx=t.clientX-g.x0, dy=t.clientY-g.y0;
+      if(g.lock===null){ if(Math.abs(dx)<8&&Math.abs(dy)<8) return; g.lock=Math.abs(dx)>Math.abs(dy); }
+      if(!g.lock){ g=null; return; }
+      e.preventDefault();
+      const dir=dx>0?-1:1;
+      if(!(dir in g.nb)){
+        const tg=target(dir); g.nb[dir]=tg;
+        if(tg){ const n=document.createElement('div'); n.className='wkn'; n.style.left=dir<0?'calc(-100% - 40px)':'calc(100% + 40px)'; n.innerHTML=chartFor(k,tg); track.appendChild(n); }
+      }
+      g.dx = g.nb[dir] ? dx : dx*0.3;                                    // 더 갈 곳 없으면 고무줄처럼
+      setT(g.dx,0);
+    },{passive:false});
+    const end=()=>{
+      if(!g) return; const G=g; g=null; if(!G.lock) return;
+      const dir=G.dx>0?-1:1, tg=G.nb[dir], W=pager.clientWidth, v=Math.abs(G.dx)/Math.max(1,Date.now()-G.t0);
+      if(tg && (Math.abs(G.dx)>W*0.25 || (v>0.4&&Math.abs(G.dx)>30))){
+        page._swiping=true; setT(-dir*W,300);
+        setTimeout(()=>{ page._swiping=false; page._wo=tg.o; page._dd=tg.d; page._more={}; renderActivity(sc,page); },300);
+      } else { setT(0,250); setTimeout(()=>{ if(!g) track.querySelectorAll('.wkn').forEach(n=>n.remove()); },260); }
+    };
+    card.addEventListener('touchend',end,{passive:true});
+    card.addEventListener('touchcancel',end,{passive:true});
     card.addEventListener('click',e=>{
       if(e.target.closest('.row')) return;
       const now=Date.now();
