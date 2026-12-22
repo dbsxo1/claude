@@ -988,12 +988,17 @@ function defaultSD(){
     weeks:{[dkey(weekStart(0))]:{...w,meta}, [dkey(weekStart(1))]:L, [dkey(weekStart(2))]:T}};
 }
 
-/* ---------- 예시 기록 켜기: 모든 주(앞으로 올 주 포함)에 같은 예시 한 주를 보여줌 ----------
-   일~수는 영상의 이번 주, 목~토는 영상의 지난주 값. S.sd.weeks의 원래 기록은 건드리지 않음. */
-function makeDemoWeek(){
-  const d=defaultSD(), w=d.weeks[dkey(weekStart(0))], L=d.weeks[dkey(weekStart(1))];
-  for(const id in L.apps){ const st=w.apps[id]||(w.apps[id]=emptyStat());
-    for(let di=4;di<7;di++){ st.h[di]=L.apps[id].h[di].slice(); st.p[di]=L.apps[id].p[di]; st.a[di]=L.apps[id].a[di]; } }
+/* ---------- 예시 기록 켜기: 모든 날을 하루 3~15분(80%는 4~10분)으로 보여줌 ----------
+   날짜가 되면 채움(날짜마다 같은 값). 따로 저장하므로 S.sd.weeks의 원래 기록은 건드리지 않음. */
+function demoTotal(key){ const R=seeded('t'+key);
+  if(R()<0.8) return 240+Math.floor(R()*361);                       // 4~10분
+  const x=Math.floor(R()*360); return x<60 ? 180+x : 541+x;         // 3~4분 또는 10~15분
+}
+function demoWk(off){
+  const all=S.sd.demoWeeks||(S.sd.demoWeeks={}), k=dkey(weekStart(off)), w=all[k]||(all[k]=emptyWeek());
+  w.f=w.f||{};
+  for(let di=0;di<7;di++){ if(isFuture(off,di)||w.f[di]) continue;
+    const key=dkey(dateOf(off,di)); fillDay(w,di,key,demoTotal(key)); w.f[di]=1; }
   return w;
 }
 
@@ -1025,9 +1030,9 @@ if(!S.sd.cmp) S.sd.cmp={use:false,p:false,a:true};
 function seeded(str){ let h=1779033703^str.length; for(let i=0;i<str.length;i++){ h=Math.imul(h^str.charCodeAt(i),3432918353); h=h<<13|h>>>19; }
   return ()=>{ h=Math.imul(h^h>>>16,2246822507); h=Math.imul(h^h>>>13,3266489909); h^=h>>>16; return (h>>>0)/4294967296; }; }
 function dayIsEmpty(w, di){ for(const id in w.apps){ const st=w.apps[id]; if(sum(st.h[di])||(+st.p[di]||0)||(+st.a[di]||0)) return false; } return true; }
-function fillDay(w, di, key){
+function fillDay(w, di, key, fixed){
   const R=seeded(key), ri=(a,b)=>a+Math.floor(R()*(b-a+1));
-  const total=ri(480,900);
+  const total=fixed||ri(480,900);
   const prodPool=[19,24,23,22,7].sort(()=>R()-.5).slice(0, ri(2,3));
   const kakao=Math.round(total*(.36+R()*.12)), coupang=Math.round(total*(.10+R()*.10)), nplus=Math.round(total*(.07+R()*.08));
   let rest=total-kakao-coupang-nplus; const parts=prodPool.map(()=>.5+R()); const ps=sum(parts);
@@ -1057,12 +1062,12 @@ function autoFill(){
 if(autoFill()) save();
 /* 홈 화면 앱은 새로 불러오지 않고 이어서 열리기도 하므로, 다시 보일 때도 빈 날을 채우고 화면을 새로 그림 */
 function onResumeFill(){ if(document.visibilityState==='hidden') return;
-  if(autoFill()){ save(); document.querySelectorAll('.page').forEach(pg=>{ try{ refresh(pg); }catch(e){} }); } }
+  if(autoFill() || S.sd.demo){ save(); document.querySelectorAll('.page').forEach(pg=>{ try{ refresh(pg); }catch(e){} }); } }
 document.addEventListener('visibilitychange', onResumeFill);
 window.addEventListener('pageshow', e=>{ if(e.persisted) onResumeFill(); });
 
 function wk(off, create){
-  if(S.sd.demo) return S.sd.demoWeek||(S.sd.demoWeek=makeDemoWeek());
+  if(S.sd.demo) return demoWk(off);
   const k=dkey(weekStart(off));
   if(!S.sd.weeks[k]){ if(!create) return emptyWeek(); S.sd.weeks[k]=emptyWeek(); }
   return S.sd.weeks[k];
@@ -1460,9 +1465,9 @@ const catDots = cats => { const cm=colorMap(cats); return [...cm.order, ...(cats
 
 function renderStData(sc, page){
   sc.innerHTML='';
-  section(sc, null, [ switchRow('예시 기록 켜기', ()=>!!S.sd.demo, v=>{ S.sd.demo=v; if(v) wk(0); else autoFill(); setTimeout(()=>renderStData(sc,page),250); }) ],
-    S.sd.demo ? '모든 주와 앞으로 오는 날에 예시 기록이 나옵니다. 켜져 있는 동안 고친 값은 모든 주에 똑같이 적용됩니다. 끄면 원래 기록으로 돌아갑니다.'
-              : '켜면 모든 주와 앞으로 오는 날에 예시 기록이 나옵니다. 원래 기록은 지워지지 않습니다.');
+  section(sc, null, [ switchRow('예시 기록 켜기', ()=>!!S.sd.demo, v=>{ S.sd.demo=v; delete S.sd.demoWeek; if(!v) autoFill(); setTimeout(()=>renderStData(sc,page),250); }) ],
+    S.sd.demo ? '모든 날이 하루 3~15분으로 나옵니다. 앞으로 오는 날도 그날이 되면 채워집니다. 끄면 원래 기록으로 돌아갑니다.'
+              : '켜면 모든 날이 하루 3~15분으로 나옵니다. 원래 기록은 지워지지 않습니다.');
   weekChips(sc,page,renderStData);
   const w=wk(ED.wo), days=wkDays(ED.wo);
   section(sc, `요일별 (${md(weekStart(ED.wo))}~${md(dateOf(ED.wo,6))})`, [...DAYS].map((d,i)=>{
@@ -1486,7 +1491,7 @@ function renderStData(sc, page){
     switchRow('알림', ()=>S.sd.cmp.a, v=>S.sd.cmp.a=v),
   ], '켜 두면 주 화면에서 지난주 기록이 있을 때 "지난주 대비 %"가 나옵니다.');
   if(S.sd.demo) section(sc, null, [
-    actRow('예시 기록 처음 값으로','action',()=>{ if(confirm('고친 예시 기록을 처음 값으로 되돌릴까요?')){ S.sd.demoWeek=makeDemoWeek(); save(); renderStData(sc,page); } }),
+    actRow('예시 기록 처음 값으로','action',()=>{ if(confirm('고친 예시 기록을 처음 값으로 되돌릴까요?')){ S.sd.demoWeeks={}; save(); renderStData(sc,page); } }),
   ]);
   else section(sc, null, [
     actRow('이 주 기록 모두 지우기','danger',()=>{ if(confirm('이 주의 모든 앱 기록을 지울까요?')){ delete S.sd.weeks[dkey(weekStart(ED.wo))]; save(); renderStData(sc,page); } }),
@@ -1568,7 +1573,7 @@ function renderStApp(sc, page){
   sc.appendChild(el(`<div class="group-f">${DUR_HELP} 요일을 누르면 그날을 시간대별로 조절할 수 있습니다. '처음 사용'은 화면을 깨운 후 처음 사용한 횟수입니다.</div>`));
   section(sc,null,[actRow('앱 삭제','danger',()=>{
     if(!confirm(`'${a.n||'이 앱'}'을(를) 삭제할까요? 모든 주의 기록이 함께 지워집니다.`)) return;
-    S.sd.apps=S.sd.apps.filter(x=>x.id!==a.id); [...Object.values(S.sd.weeks), ...(S.sd.demoWeek?[S.sd.demoWeek]:[])].forEach(x=>delete x.apps[a.id]); save(); pop();
+    S.sd.apps=S.sd.apps.filter(x=>x.id!==a.id); [...Object.values(S.sd.weeks), ...Object.values(S.sd.demoWeeks||{})].forEach(x=>delete x.apps[a.id]); save(); pop();
   })]);
 }
 
